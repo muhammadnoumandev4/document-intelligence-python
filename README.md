@@ -69,7 +69,7 @@ Open the API documentation at http://127.0.0.1:8000/docs.
 
 - The invoice rule is a practice example, not a confirmed assessment requirement.
 - Scanned PDFs requiring OCR are not supported yet.
-- Some tests depend on PostgreSQL and the sample PDF being ingested.
+- Tests require PostgreSQL, the test database, migrations, and the sample PDF.
 - Concurrent duplicate uploads need further handling.
 
 ## API usage
@@ -123,33 +123,12 @@ From the `backend` directory, apply migrations to the test database:
 POSTGRES_DB=fixa_test python -m alembic upgrade head
 ```
 
-Some tests currently expect the sample PDF to be present in the test database.
-Seed it from the `backend` directory:
-
-```bash
-POSTGRES_DB=fixa_test python - <<'PY'
-from pathlib import Path
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-
-from app.core.database import engine
-from app.services.ingestion import ingest_pdf
-
-with Session(engine) as session:
-    database = session.scalar(text("SELECT current_database()"))
-    if database != "fixa_test":
-        raise RuntimeError(f"Expected fixa_test, got {database}")
-
-    ingest_pdf(session, Path("../sample_documents/sample_invoice.pdf"))
-    session.commit()
-PY
-```
-
-Then run the tests from `backend`:
+Then run the tests:
 
 ```bash
 python -m pytest -q
 ```
 
-Pytest selects `fixa_test` through `tests/conftest.py`. The test database,
-migrations and sample data must be set up before running the suite.
+Pytest selects `fixa_test` and ingests the sample PDF automatically through
+`tests/conftest.py`. The test database and migrations must already exist.
+The sample record remains in the test database after the run.
