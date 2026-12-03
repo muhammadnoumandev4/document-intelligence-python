@@ -1,7 +1,17 @@
 from fastapi.testclient import TestClient
 from pathlib import Path
 from app.main import app
+from uuid import uuid4
 
+from pypdf import PdfReader, PdfWriter
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.core.database import engine
+from app.models.document import Document
+from app.models.document_page import DocumentPage
+from app.models.extracted_field import ExtractedField
+from app.services.file_hash import hash_file
 
 client = TestClient(app)
 
@@ -61,3 +71,53 @@ def test_upload_rejects_file_over_5_mb():
     )
 
     assert response.status_code == 413
+
+def test_upload_new_pdf(tmp_path):
+    project_root = Path(__file__).resolve().parents[2]
+    sample_path = project_root / "sample_documents" / "sample_invoice.pdf"
+    test_pdf = tmp_path / "new_invoice.pdf"
+
+    reader = PdfReader(sample_path)
+    writer = PdfWriter()
+    writer.append_pages_from_reader(reader)
+    writer.add_metadata({"/TestRun": uuid4().hex})
+    writer.write(test_pdf)
+
+    test_hash = hash_file(test_pdf)
+
+    try:
+        with test_pdf.open("rb") as pdf:
+            response = client.post(
+                "/documents/upload",
+                files={"file": (test_pdf.name, pdf, "application/pdf")},
+            )
+
+        assert response.status_code == 200
+        document_id = response.json()["id"]
+
+        fields_response = client.get(f"/documents/{document_id}/fields")
+        assert fields_response.status_code == 200
+        assert any(
+            field["raw_value"] == "INV-001"
+            for field in fields_response.json()
+        )
+
+    finally:
+        with Session(engine) as session:
+            document = session.scalar(
+                select(Document).where(Document.sha256 == test_hash)
+            )
+
+            if document is not None:
+                session.execute(
+                    delete(ExtractedField).where(
+                        ExtractedField.document_id == document.id
+                    )
+                )
+                session.execute(
+                    delete(DocumentPage).where(
+                        DocumentPage.document_id == document.id
+                    )
+                )
+                session.delete(document)
+                session.commit()
