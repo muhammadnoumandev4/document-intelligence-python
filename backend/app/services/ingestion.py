@@ -4,7 +4,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.models.document_page import DocumentPage
 from app.models.document import Document
-from app.services.field_extraction import extract_invoice_number
+from app.services.field_extraction import (
+    extract_invoice_number,
+    extract_invoice_total,
+)
 from app.services.field_storage import save_extracted_field
 from app.services.file_hash import hash_file
 from app.models.document import Document
@@ -45,7 +48,7 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
 
     pages = extract_pdf_pages(pdf_path)
     extracted = extract_invoice_number(pages)
-
+    total = extract_invoice_total(pages)
     document = Document(
         filename=pdf_path.name,
         sha256=file_hash,
@@ -63,5 +66,7 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
 
     if extracted is not None:
         save_extracted_field(session, document.id, extracted)
+    if total is not None:
+        save_extracted_field(session, document.id, total)
 
     return document
