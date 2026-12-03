@@ -108,14 +108,48 @@ curl --get --data-urlencode "q=Example Roofing" \
 
 ## Tests
 
-PostgreSQL must be running and migrations must be applied. Some current tests
-also expect the sample PDF to have been uploaded using the command above.
+Tests use a separate PostgreSQL database named `fixa_test`. The normal
+application continues to use the database configured in `.env`.
 
-From the `backend` directory, with the virtual environment active:
+For a new setup, create the test database once from the project root:
+
+```bash
+docker-compose exec db sh -c 'createdb -U "$POSTGRES_USER" "${POSTGRES_DB}_test"'
+```
+
+From the `backend` directory, apply migrations to the test database:
+
+```bash
+POSTGRES_DB=fixa_test python -m alembic upgrade head
+```
+
+Some tests currently expect the sample PDF to be present in the test database.
+Seed it from the `backend` directory:
+
+```bash
+POSTGRES_DB=fixa_test python - <<'PY'
+from pathlib import Path
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.database import engine
+from app.services.ingestion import ingest_pdf
+
+with Session(engine) as session:
+    database = session.scalar(text("SELECT current_database()"))
+    if database != "fixa_test":
+        raise RuntimeError(f"Expected fixa_test, got {database}")
+
+    ingest_pdf(session, Path("../sample_documents/sample_invoice.pdf"))
+    session.commit()
+PY
+```
+
+Then run the tests from `backend`:
 
 ```bash
 python -m pytest -q
 ```
 
-The database-backed tests use the configured local database. A separate
-isolated test database is not configured yet.
+Pytest selects `fixa_test` through `tests/conftest.py`. The test database,
+migrations and sample data must be set up before running the suite.
