@@ -95,7 +95,7 @@ def test_upload_new_pdf(tmp_path):
         assert response.status_code == 200
         document_id = response.json()["id"]
         assert response.json()["text_status"] == "text_extracted"
-
+        assert response.json()["pages_without_text"] == []
         fields_response = client.get(f"/documents/{document_id}/fields")
         assert fields_response.status_code == 200
         assert any(
@@ -142,6 +142,7 @@ def test_upload_blank_pdf_reports_no_text(tmp_path):
 
         assert response.status_code == 200
         assert response.json()["text_status"] == "no_text"
+        assert response.json()["pages_without_text"] == [1]
 
     finally:
         with Session(engine) as session:
@@ -185,7 +186,7 @@ def test_upload_mixed_pages_reports_partial_text(tmp_path):
             )
 
         assert response.status_code == 200
-        assert response.json()["text_status"] == "partial_text"
+        assert response.json()["pages_without_text"] == [2]
 
     finally:
         with Session(engine) as session:

@@ -102,14 +102,20 @@ def upload_document(file: UploadFile):
                     detail="PDF could not be read",
                 )
 
-            page_texts = session.scalars(
-                select(DocumentPage.text).where(
-                    DocumentPage.document_id == document.id
-                )
+            saved_pages = session.scalars(
+                select(DocumentPage)
+                .where(DocumentPage.document_id == document.id)
+                .order_by(DocumentPage.page_number)
             ).all()
 
-            pages = [{"text": page_text} for page_text in page_texts]
+            pages = [{"text": page.text} for page in saved_pages]
             text_status = classify_pdf_text(pages)
+
+            pages_without_text = [
+                page.page_number
+                for page in saved_pages
+                if not page.text.strip()
+            ]
 
             session.commit()
 
@@ -117,4 +123,5 @@ def upload_document(file: UploadFile):
                 "id": document.id,
                 "filename": document.filename,
                 "text_status": text_status,
+                "pages_without_text": pages_without_text,
             }
