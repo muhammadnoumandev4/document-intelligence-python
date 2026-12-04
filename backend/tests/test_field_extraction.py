@@ -1,3 +1,4 @@
+import pytest
 def test_extract_invoice_number_with_evidence():
     from app.services.field_extraction import extract_invoice_number
 
@@ -43,3 +44,37 @@ def test_returns_none_when_invoice_number_is_missing():
     result = extract_invoice_number(pages)
 
     assert result is None
+
+def test_invoice_number_in_date_and_invoice_columns():
+    from app.services.field_extraction import extract_invoice_number
+
+    text = (
+        "Date Invoice #\n"
+        "Example Town, VT 00000\n"
+        "555.555.5555 10/7/2022 1061"
+    )
+    pages = [{"page_number": 1, "text": text}]
+
+    result = extract_invoice_number(pages)
+
+    assert result is not None
+    assert result["raw_value"] == "1061"
+    assert result["normalized_value"] == "1061"
+    assert result["page_number"] == 1
+    assert result["evidence_snippet"] == text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Date Invoice #\n10/7/2022",
+        "Date Invoice #\n10/7/2022 1061 $20.00",
+        "10/7/2022 1061",
+    ],
+)
+def test_invoice_number_rule_does_not_guess(text):
+    from app.services.field_extraction import extract_invoice_number
+
+    pages = [{"page_number": 1, "text": text}]
+
+    assert extract_invoice_number(pages) is None

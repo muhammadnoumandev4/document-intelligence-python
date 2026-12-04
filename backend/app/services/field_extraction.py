@@ -63,3 +63,56 @@ def extract_invoice_total(pages: list[dict]) -> dict | None:
             }
 
     return None
+
+def extract_invoice_number(pages: list[dict]) -> dict | None:
+    row_pattern = (
+        r"(?:\d{3}[.\- ]\d{3}[.\- ]\d{4}\s+)?"
+        r"\d{1,2}/\d{1,2}/\d{4}\s+"
+        r"([A-Za-z0-9][A-Za-z0-9-]*)"
+    )
+
+    for page in pages:
+        lines = page["text"].splitlines()
+
+        for index, line in enumerate(lines):
+            if line.lower().startswith("invoice number:"):
+                raw_value = line.split(":", 1)[1].strip()
+
+                if not raw_value:
+                    continue
+
+                return {
+                    "field_name": "invoice_number",
+                    "raw_value": raw_value,
+                    "normalized_value": raw_value,
+                    "page_number": page["page_number"],
+                    "evidence_snippet": line,
+                    "extraction_method": "rule",
+                }
+
+            header = re.fullmatch(
+                r"date\s+invoice\s*#",
+                line.strip(),
+                flags=re.IGNORECASE,
+            )
+
+            if not header:
+                continue
+
+            for row_index in range(index + 1, min(index + 3, len(lines))):
+                match = re.fullmatch(row_pattern, lines[row_index].strip())
+
+                if match:
+                    raw_value = match.group(1)
+                    evidence = "\n".join(lines[index : row_index + 1])
+
+                    return {
+                        "field_name": "invoice_number",
+                        "raw_value": raw_value,
+                        "normalized_value": raw_value,
+                        "page_number": page["page_number"],
+                        "evidence_snippet": evidence,
+                        "extraction_method": "rule",
+                    }
+
+    return None
