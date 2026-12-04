@@ -22,23 +22,44 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
     return None
 
 def extract_invoice_total(pages: list[dict]) -> dict | None:
-    pattern = r"Total:\s*(\$(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2})"
+    amount_pattern = r"\$(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}"
 
     for page in pages:
-        for line in page["text"].splitlines():
-            match = re.fullmatch(pattern, line.strip(), flags=re.IGNORECASE)
+        lines = page["text"].splitlines()
 
-            if match:
-                raw_value = match.group(1)
-                amount = Decimal(raw_value[1:].replace(",", ""))
+        for index, line in enumerate(lines):
+            same_line = re.fullmatch(
+                rf"Total:\s*({amount_pattern})",
+                line.strip(),
+                flags=re.IGNORECASE,
+            )
 
-                return {
-                    "field_name": "invoice_total",
-                    "raw_value": raw_value,
-                    "normalized_value": format(amount, "f"),
-                    "page_number": page["page_number"],
-                    "evidence_snippet": line,
-                    "extraction_method": "rule",
-                }
+            if same_line:
+                raw_value = same_line.group(1)
+                evidence = line
+
+            elif line.strip().lower() == "total" and index + 1 < len(lines):
+                next_line = lines[index + 1]
+                next_line_amount = re.fullmatch(amount_pattern, next_line.strip())
+
+                if not next_line_amount:
+                    continue
+
+                raw_value = next_line_amount.group(0)
+                evidence = line + "\n" + next_line
+
+            else:
+                continue
+
+            amount = Decimal(raw_value[1:].replace(",", ""))
+
+            return {
+                "field_name": "invoice_total",
+                "raw_value": raw_value,
+                "normalized_value": format(amount, "f"),
+                "page_number": page["page_number"],
+                "evidence_snippet": evidence,
+                "extraction_method": "rule",
+            }
 
     return None
