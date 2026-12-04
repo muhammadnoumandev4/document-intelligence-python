@@ -1,6 +1,5 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
-
 from fastapi import APIRouter, HTTPException, UploadFile
 from pdfplumber.utils.exceptions import PdfminerException
 from sqlalchemy import select
@@ -13,6 +12,7 @@ from app.models.document_page import DocumentPage
 from app.services.pdf_extraction import classify_pdf_text
 from app.schemas.document import DocumentResponse
 from app.schemas.extracted_field import ExtractedFieldResponse
+from app.schemas.upload import UploadResponse
 router = APIRouter()
 
 
@@ -59,7 +59,7 @@ def list_document_fields(document_id: int):
         ]
 
 
-@router.post("/documents/upload")
+@router.post("/documents/upload", response_model=UploadResponse)
 def upload_document(file: UploadFile):
     header = file.file.read(5)
 

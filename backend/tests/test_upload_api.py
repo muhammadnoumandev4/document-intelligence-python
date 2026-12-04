@@ -207,3 +207,16 @@ def test_upload_mixed_pages_reports_partial_text(tmp_path):
                 )
                 session.delete(document)
                 session.commit()
+
+def test_upload_response_is_documented():
+    response = client.get("/openapi.json")
+    schema = response.json()
+
+    response_schema = (
+        schema["paths"]["/documents/upload"]["post"]["responses"]["200"]
+        ["content"]["application/json"]["schema"]
+    )
+
+    assert response_schema.get("$ref") == (
+        "#/components/schemas/UploadResponse"
+    )
