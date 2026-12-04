@@ -13,6 +13,7 @@ from app.services.file_hash import hash_file
 from app.models.document import Document
 from app.services.file_hash import hash_file
 from app.services.pdf_extraction import extract_pdf_pages
+from app.models.extracted_field import ExtractedField
 
 
 def ingest_pdf(session: Session, pdf_path: Path) -> Document:
@@ -42,6 +43,19 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
                         text=page["text"],
                     )
                 )
+
+        existing_total = session.scalar(
+            select(ExtractedField.id).where(
+                ExtractedField.document_id == existing.id,
+                ExtractedField.field_name == "invoice_total",
+            )
+        )
+
+        if existing_total is None:
+            total = extract_invoice_total(pages)
+
+            if total is not None:
+                save_extracted_field(session, existing.id, total)
 
         session.flush()
         return existing

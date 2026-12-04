@@ -18,7 +18,9 @@ def test_list_document_fields():
 
     assert response.status_code == 200
     fields = response.json()
-    assert len(fields) == 1
-    assert fields[0]['raw_value'] == 'INV-001'
-    assert fields[0]['page_number'] == 1
-    assert fields[0]['evidence_snippet'] == 'Invoice Number: INV-001'
+    assert len(fields) == 2
+    by_name = {field['field_name']: field for field in fields}
+    assert by_name['invoice_number']['raw_value'] == 'INV-001'
+    assert by_name['invoice_number']['page_number'] == 1
+    assert by_name['invoice_number']['evidence_snippet'] == 'Invoice Number: INV-001'
+    assert by_name['invoice_total']['normalized_value'] == '1250.00'
