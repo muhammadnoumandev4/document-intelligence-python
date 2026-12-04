@@ -11,6 +11,7 @@ from app.models.document import Document
 from app.services.ingestion import ingest_pdf
 
 from app.schemas.document import DocumentResponse
+from app.schemas.extracted_field import ExtractedFieldResponse
 router = APIRouter()
 
 
@@ -29,7 +30,7 @@ def list_documents():
         ]
 
 
-@router.get("/documents/{document_id}/fields")
+@router.get("/documents/{document_id}/fields", response_model=list[ExtractedFieldResponse])
 def list_document_fields(document_id: int):
     with Session(engine) as session:
         document = session.get(Document, document_id)

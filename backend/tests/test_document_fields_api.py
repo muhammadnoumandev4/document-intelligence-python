@@ -24,3 +24,17 @@ def test_list_document_fields():
     assert by_name['invoice_number']['page_number'] == 1
     assert by_name['invoice_number']['evidence_snippet'] == 'Invoice Number: INV-001'
     assert by_name['invoice_total']['normalized_value'] == '1250.00'
+
+def test_document_fields_response_is_documented():
+    response = client.get("/openapi.json")
+    schema = response.json()
+
+    response_schema = (
+        schema["paths"]["/documents/{document_id}/fields"]
+        ["get"]["responses"]["200"]
+        ["content"]["application/json"]["schema"]
+    )
+
+    assert response_schema.get("items", {}).get("$ref") == (
+        "#/components/schemas/ExtractedFieldResponse"
+    )
