@@ -9,7 +9,8 @@ from app.models.extracted_field import ExtractedField
 from app.core.database import engine
 from app.models.document import Document
 from app.services.ingestion import ingest_pdf
-
+from app.models.document_page import DocumentPage
+from app.services.pdf_extraction import classify_pdf_text
 from app.schemas.document import DocumentResponse
 from app.schemas.extracted_field import ExtractedFieldResponse
 router = APIRouter()
@@ -101,9 +102,19 @@ def upload_document(file: UploadFile):
                     detail="PDF could not be read",
                 )
 
+            page_texts = session.scalars(
+                select(DocumentPage.text).where(
+                    DocumentPage.document_id == document.id
+                )
+            ).all()
+
+            pages = [{"text": page_text} for page_text in page_texts]
+            text_status = classify_pdf_text(pages)
+
             session.commit()
 
             return {
                 "id": document.id,
                 "filename": document.filename,
+                "text_status": text_status,
             }

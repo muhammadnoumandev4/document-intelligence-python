@@ -94,6 +94,7 @@ def test_upload_new_pdf(tmp_path):
 
         assert response.status_code == 200
         document_id = response.json()["id"]
+        assert response.json()["text_status"] == "text_extracted"
 
         fields_response = client.get(f"/documents/{document_id}/fields")
         assert fields_response.status_code == 200
@@ -101,6 +102,46 @@ def test_upload_new_pdf(tmp_path):
             field["raw_value"] == "INV-001"
             for field in fields_response.json()
         )
+
+    finally:
+        with Session(engine) as session:
+            document = session.scalar(
+                select(Document).where(Document.sha256 == test_hash)
+            )
+
+            if document is not None:
+                session.execute(
+                    delete(ExtractedField).where(
+                        ExtractedField.document_id == document.id
+                    )
+                )
+                session.execute(
+                    delete(DocumentPage).where(
+                        DocumentPage.document_id == document.id
+                    )
+                )
+                session.delete(document)
+                session.commit()
+
+def test_upload_blank_pdf_reports_no_text(tmp_path):
+    test_pdf = tmp_path / "blank.pdf"
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    writer.add_metadata({"/TestRun": uuid4().hex})
+    writer.write(test_pdf)
+
+    test_hash = hash_file(test_pdf)
+
+    try:
+        with test_pdf.open("rb") as pdf:
+            response = client.post(
+                "/documents/upload",
+                files={"file": (test_pdf.name, pdf, "application/pdf")},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["text_status"] == "no_text"
 
     finally:
         with Session(engine) as session:

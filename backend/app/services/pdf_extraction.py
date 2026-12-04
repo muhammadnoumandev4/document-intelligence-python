@@ -14,3 +14,11 @@ def extract_pdf_pages(pdf_path: Path) -> list[dict]:
             })
 
     return pages
+
+def classify_pdf_text(pages: list[dict]) -> str:
+    has_text = any(page["text"].strip() for page in pages)
+
+    if has_text:
+        return "text_extracted"
+
+    return "no_text"
