@@ -10,11 +10,11 @@ from app.core.database import engine
 from app.models.document import Document
 from app.services.ingestion import ingest_pdf
 
-
+from app.schemas.document import DocumentResponse
 router = APIRouter()
 
 
-@router.get("/documents")
+@router.get("/documents", response_model=list[DocumentResponse])
 def list_documents():
     with Session(engine) as session:
         documents = session.scalars(select(Document)).all()
