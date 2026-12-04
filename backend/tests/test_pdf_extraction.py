@@ -38,3 +38,27 @@ def test_returns_none_when_invoice_number_is_missing():
 
     assert result is None
 
+def test_extract_pdf_pages_removes_null_characters(monkeypatch):
+    from app.services.pdf_extraction import extract_pdf_pages
+
+    class FakePage:
+        def extract_text(self):
+            return "Hello\x00World"
+
+    class FakePDF:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(
+        "app.services.pdf_extraction.pdfplumber.open",
+        lambda path: FakePDF(),
+    )
+
+    pages = extract_pdf_pages("example.pdf")
+
+    assert pages[0]["text"] == "HelloWorld"

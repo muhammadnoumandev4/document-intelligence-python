@@ -14,6 +14,7 @@ from app.models.document import Document
 from app.services.file_hash import hash_file
 from app.services.pdf_extraction import extract_pdf_pages
 from app.models.extracted_field import ExtractedField
+from app.services.reserve_ingestion import process_reserve_pdf
 
 
 def ingest_pdf(session: Session, pdf_path: Path) -> Document:
@@ -57,6 +58,8 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
             if total is not None:
                 save_extracted_field(session, existing.id, total)
 
+        process_reserve_pdf(session, existing.id, pdf_path)
+
         session.flush()
         return existing
 
@@ -82,5 +85,7 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
         save_extracted_field(session, document.id, extracted)
     if total is not None:
         save_extracted_field(session, document.id, total)
+
+    process_reserve_pdf(session, document.id, pdf_path)
 
     return document

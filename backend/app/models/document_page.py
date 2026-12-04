@@ -6,6 +6,8 @@ from sqlalchemy import (
     Integer,
     Text,
     UniqueConstraint,
+    Index,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,6 +26,11 @@ class DocumentPage(Base):
             "document_id",
             "page_number",
             name="uq_document_pages_document_page",
+        ),
+        Index(
+            "ix_document_pages_text_search",
+            text("to_tsvector('simple'::regconfig, text)"),
+            postgresql_using="gin",
         ),
     )
 

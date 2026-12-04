@@ -78,3 +78,23 @@ def test_invoice_number_rule_does_not_guess(text):
     pages = [{"page_number": 1, "text": text}]
 
     assert extract_invoice_number(pages) is None
+
+def test_invoice_number_after_vendor_name():
+    from app.services.field_extraction import extract_invoice_number
+
+    pages = [
+        {
+            "page_number": 1,
+            "text": (
+                "Anderson Mechanical HVAC, LLC "
+                "Invoice Number: I230425585"
+            ),
+        }
+    ]
+
+    result = extract_invoice_number(pages)
+
+    assert result is not None
+    assert result["raw_value"] == "I230425585"
+    assert result["page_number"] == 1
+    assert result["evidence_snippet"] == pages[0]["text"]

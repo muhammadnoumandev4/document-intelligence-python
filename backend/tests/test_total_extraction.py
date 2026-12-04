@@ -55,3 +55,21 @@ def test_extract_total_on_line_after_label():
     assert result["normalized_value"] == "3360.25"
     assert result["page_number"] == 1
     assert result["evidence_snippet"] == "Total\n$3,360.25"
+
+def test_extract_invoice_amount_with_space_after_dollar():
+    from app.services.field_extraction import extract_invoice_total
+
+    pages = [
+        {
+            "page_number": 2,
+            "text": "Invoice Amount $ 3,401.71",
+        }
+    ]
+
+    result = extract_invoice_total(pages)
+
+    assert result is not None
+    assert result["raw_value"] == "$ 3,401.71"
+    assert result["normalized_value"] == "3401.71"
+    assert result["page_number"] == 2
+    assert result["evidence_snippet"] == "Invoice Amount $ 3,401.71"

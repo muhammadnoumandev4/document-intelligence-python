@@ -10,7 +10,7 @@ def extract_pdf_pages(pdf_path: Path) -> list[dict]:
         for page_number, page in enumerate(pdf.pages, start=1):
             pages.append({
                 "page_number": page_number,
-                "text": page.extract_text() or "",
+                "text": (page.extract_text() or "").replace("\x00", ""),
             })
 
     return pages

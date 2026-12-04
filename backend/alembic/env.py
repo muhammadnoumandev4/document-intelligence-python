@@ -2,6 +2,7 @@ from logging.config import fileConfig
 from app.models.document import Base
 from app.models.extracted_field import ExtractedField
 from app.models.document_page import DocumentPage
+from app.models.reserve_component import ReserveComponent
 from sqlalchemy import create_engine
 from app.core.database import database_url
 from sqlalchemy import pool

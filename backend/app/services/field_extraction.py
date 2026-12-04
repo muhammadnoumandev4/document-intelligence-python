@@ -22,14 +22,14 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
     return None
 
 def extract_invoice_total(pages: list[dict]) -> dict | None:
-    amount_pattern = r"\$(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}"
+    amount_pattern = r"\$\s*(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}"
 
     for page in pages:
         lines = page["text"].splitlines()
 
         for index, line in enumerate(lines):
             same_line = re.fullmatch(
-                rf"Total:\s*({amount_pattern})",
+                rf"(?:Total:|Invoice Amount)\s*({amount_pattern})",
                 line.strip(),
                 flags=re.IGNORECASE,
             )
@@ -51,7 +51,7 @@ def extract_invoice_total(pages: list[dict]) -> dict | None:
             else:
                 continue
 
-            amount = Decimal(raw_value[1:].replace(",", ""))
+            amount = Decimal(raw_value[1:].replace(",", "").strip())
 
             return {
                 "field_name": "invoice_total",
@@ -75,8 +75,11 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
         lines = page["text"].splitlines()
 
         for index, line in enumerate(lines):
-            if line.lower().startswith("invoice number:"):
-                raw_value = line.split(":", 1)[1].strip()
+            label = "invoice number:"
+            label_position = line.lower().find(label)
+
+            if label_position != -1:
+                raw_value = line[label_position + len(label):].strip()
 
                 if not raw_value:
                     continue
