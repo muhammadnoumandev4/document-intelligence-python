@@ -13,6 +13,8 @@ from app.services.pdf_extraction import classify_pdf_text
 from app.schemas.document import DocumentResponse
 from app.schemas.extracted_field import ExtractedFieldResponse
 from app.schemas.upload import UploadResponse
+from app.models.reserve_component import ReserveComponent
+from app.schemas.reserve_component import ReserveComponentResponse
 router = APIRouter()
 
 
@@ -125,3 +127,44 @@ def upload_document(file: UploadFile):
                 "text_status": text_status,
                 "pages_without_text": pages_without_text,
             }
+
+@router.get(
+    "/documents/{document_id}/reserve-components",
+    response_model=list[ReserveComponentResponse],
+)
+def list_reserve_components(document_id: int):
+    with Session(engine) as session:
+        document = session.get(Document, document_id)
+
+        if document is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found",
+            )
+
+        components = session.scalars(
+            select(ReserveComponent)
+            .where(ReserveComponent.document_id == document_id)
+            .order_by(
+                ReserveComponent.page_number,
+                ReserveComponent.table_number,
+                ReserveComponent.table_row_number,
+            )
+        ).all()
+
+        return [
+            {
+                "component_id": component.component_id,
+                "component_name": component.component_name,
+                "current_cost_raw": component.current_cost_raw,
+                "current_cost_normalized": str(
+                    component.current_cost_normalized
+                ),
+                "page_number": component.page_number,
+                "table_number": component.table_number,
+                "table_row_number": component.table_row_number,
+                "source_cells": component.source_cells,
+                "review_status": component.review_status,
+            }
+            for component in components
+        ]
