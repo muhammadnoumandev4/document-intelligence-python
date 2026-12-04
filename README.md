@@ -60,7 +60,7 @@ Open the API documentation at http://127.0.0.1:8000/docs.
 ## Current functionality
 
 - Upload a digital PDF and extract its page text.
-- Extract a sample invoice number using a deterministic rule.
+- Extract a sample invoice number and total using deterministic rules.
 - Store the document, page text, extracted field and evidence.
 - Search extracted fields and document pages.
 - Identify sequential duplicate uploads by file hash.
@@ -82,6 +82,27 @@ curl -X POST \
   -F "file=@../sample_documents/sample_invoice.pdf" \
   http://127.0.0.1:8000/documents/upload
 ```
+
+The upload response includes the document ID, filename, and text status:
+
+```json
+{
+  "id": 5,
+  "filename": "sample_invoice.pdf",
+  "text_status": "text_extracted",
+  "pages_without_text": []
+}
+```
+
+The ID may differ. `text_status` can be:
+
+- `text_extracted`: every page has some extractable text.
+- `partial_text`: some pages have text and others do not.
+- `no_text`: no pages have extractable text.
+
+`pages_without_text` lists the page numbers where no text was extracted.
+A page without text may be blank or scanned; this status does not distinguish
+between them. OCR is not implemented.
 
 The response includes the document ID. Use that ID to view its extracted fields:
 
