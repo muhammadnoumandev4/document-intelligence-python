@@ -44,6 +44,18 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
                         text=page["text"],
                     )
                 )
+        existing_invoice_number = session.scalar(
+            select(ExtractedField.id).where(
+                ExtractedField.document_id == existing.id,
+                ExtractedField.field_name == "invoice_number",
+            )
+        )
+
+        if existing_invoice_number is None:
+            invoice_number = extract_invoice_number(pages)
+
+            if invoice_number is not None:
+                save_extracted_field(session, existing.id, invoice_number)
 
         existing_total = session.scalar(
             select(ExtractedField.id).where(
