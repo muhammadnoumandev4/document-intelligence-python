@@ -62,3 +62,84 @@ def test_extract_pdf_pages_removes_null_characters(monkeypatch):
     pages = extract_pdf_pages("example.pdf")
 
     assert pages[0]["text"] == "HelloWorld"
+
+def test_extract_pdf_pages_uses_ocr_for_page_without_text(monkeypatch):
+    from pathlib import Path
+
+    from app.services.pdf_extraction import extract_pdf_pages
+
+    class FakePage:
+        def extract_text(self):
+            return ""
+
+    class FakePDF:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(
+        "app.services.pdf_extraction.pdfplumber.open",
+        lambda path: FakePDF(),
+    )
+    monkeypatch.setattr(
+        "app.services.pdf_extraction.extract_text_from_pdf_page",
+        lambda path, page_number: "OCR text",
+        raising=False,
+    )
+
+    pages = extract_pdf_pages(Path("example.pdf"), use_ocr=True)
+
+    assert pages == [
+        {
+            "page_number": 1,
+            "text": "OCR text",
+            "extraction_method": "ocr",
+        }
+    ]
+    assert pages[0]["extraction_method"] == "ocr"
+
+def test_extract_pdf_pages_keeps_digital_text(monkeypatch):
+    from pathlib import Path
+    from unittest.mock import Mock
+
+    from app.services.pdf_extraction import extract_pdf_pages
+
+    class FakePage:
+        def extract_text(self):
+            return "Digital text"
+
+    class FakePDF:
+        pages = [FakePage()]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    ocr = Mock(return_value="OCR text")
+
+    monkeypatch.setattr(
+        "app.services.pdf_extraction.pdfplumber.open",
+        lambda path: FakePDF(),
+    )
+    monkeypatch.setattr(
+        "app.services.pdf_extraction.extract_text_from_pdf_page",
+        ocr,
+    )
+
+    pages = extract_pdf_pages(Path("example.pdf"), use_ocr=True)
+
+    assert pages == [
+        {
+            "page_number": 1,
+            "text": "Digital text",
+            "extraction_method": "digital",
+        }
+    ]
+    ocr.assert_not_called()
+    assert pages[0]["extraction_method"] == "digital"

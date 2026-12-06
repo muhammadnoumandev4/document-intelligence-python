@@ -62,7 +62,7 @@ def list_document_fields(document_id: int):
 
 
 @router.post("/documents/upload", response_model=UploadResponse)
-def upload_document(file: UploadFile):
+def upload_document(file: UploadFile, use_ocr: bool = False):
     header = file.file.read(5)
 
     if header != b"%PDF-":
@@ -97,7 +97,7 @@ def upload_document(file: UploadFile):
 
         with Session(engine) as session:
             try:
-                document = ingest_pdf(session, pdf_path)
+                document = ingest_pdf(session, pdf_path, use_ocr=use_ocr)
             except PdfminerException:
                 raise HTTPException(
                     status_code=400,

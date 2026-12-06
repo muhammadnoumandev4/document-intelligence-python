@@ -220,3 +220,31 @@ def test_upload_response_is_documented():
     assert response_schema.get("$ref") == (
         "#/components/schemas/UploadResponse"
     )
+
+def test_upload_passes_ocr_option_to_ingestion(monkeypatch):
+    from app.api import documents
+
+    project_root = Path(__file__).resolve().parents[2]
+    pdf_path = project_root / "sample_documents" / "sample_invoice.pdf"
+
+    original_ingest = documents.ingest_pdf
+    received_options = []
+
+    def recording_ingest(session, pdf_path, use_ocr=False):
+        received_options.append(use_ocr)
+        return original_ingest(session, pdf_path, use_ocr=use_ocr)
+
+    monkeypatch.setattr(
+        documents,
+        "ingest_pdf",
+        recording_ingest,
+    )
+
+    with pdf_path.open("rb") as pdf:
+        response = client.post(
+            "/documents/upload?use_ocr=true",
+            files={"file": (pdf_path.name, pdf, "application/pdf")},
+        )
+
+    assert response.status_code == 200
+    assert received_options == [True]

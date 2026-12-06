@@ -14,3 +14,13 @@ def test_document_pages_table_exists():
     }
 
     assert {"document_id", "page_number", "text"}.issubset(columns)
+
+def test_document_pages_has_extraction_method():
+    inspector = inspect(engine)
+
+    columns = {
+        column["name"]
+        for column in inspector.get_columns("document_pages")
+    }
+
+    assert "extraction_method" in columns

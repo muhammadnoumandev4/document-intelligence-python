@@ -92,7 +92,23 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
                     "evidence_snippet": line,
                     "extraction_method": "rule",
                 }
+            attached_invoice = re.search(
+                r"\battached\s+invoice\s*#\s*([A-Za-z0-9][A-Za-z0-9-]*)\b",
+                line,
+                flags=re.IGNORECASE,
+            )
 
+            if attached_invoice:
+                raw_value = attached_invoice.group(1)
+
+                return {
+                    "field_name": "invoice_number",
+                    "raw_value": raw_value,
+                    "normalized_value": raw_value,
+                    "page_number": page["page_number"],
+                    "evidence_snippet": line,
+                    "extraction_method": "rule",
+                }
             header = re.fullmatch(
                 r"date\s+invoice\s*#",
                 line.strip(),

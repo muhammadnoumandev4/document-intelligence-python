@@ -46,3 +46,8 @@ class DocumentPage(Base):
     )
     page_number: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    extraction_method: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        server_default="digital",
+    )

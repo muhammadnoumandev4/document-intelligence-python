@@ -98,3 +98,26 @@ def test_invoice_number_after_vendor_name():
     assert result["raw_value"] == "I230425585"
     assert result["page_number"] == 1
     assert result["evidence_snippet"] == pages[0]["text"]
+
+def test_invoice_number_in_ocr_sentence():
+    from app.services.field_extraction import extract_invoice_number
+
+    line = (
+        "SECTION 1. The attached Invoice #106358080 "
+        "dated February 19, 2025 from MPE"
+    )
+
+    pages = [
+        {
+            "page_number": 1,
+            "text": line,
+            "extraction_method": "ocr",
+        }
+    ]
+
+    result = extract_invoice_number(pages)
+
+    assert result is not None
+    assert result["raw_value"] == "106358080"
+    assert result["page_number"] == 1
+    assert result["evidence_snippet"] == line

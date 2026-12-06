@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from app.services.financial_extraction import extract_total_assets
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.models.document_page import DocumentPage
@@ -17,7 +17,11 @@ from app.models.extracted_field import ExtractedField
 from app.services.reserve_ingestion import process_reserve_pdf
 
 
-def ingest_pdf(session: Session, pdf_path: Path) -> Document:
+def ingest_pdf(
+    session: Session,
+    pdf_path: Path,
+    use_ocr: bool = False,
+) -> Document:
     file_hash = hash_file(pdf_path)
 
     existing = session.scalar(
@@ -25,25 +29,39 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
     )
 
     if existing is not None:
-        pages = extract_pdf_pages(pdf_path)
+        pages = extract_pdf_pages(pdf_path, use_ocr=use_ocr)
 
-        saved_page_numbers = set(
-            session.scalars(
-                select(DocumentPage.page_number).where(
-                    DocumentPage.document_id == existing.id
-                )
-            ).all()
-        )
+        saved_pages = session.scalars(
+            select(DocumentPage).where(
+                DocumentPage.document_id == existing.id
+            )
+        ).all()
+
+        pages_by_number = {
+            saved_page.page_number: saved_page
+            for saved_page in saved_pages
+        }
 
         for page in pages:
-            if page["page_number"] not in saved_page_numbers:
+            saved_page = pages_by_number.get(page["page_number"])
+
+            if saved_page is None:
                 session.add(
                     DocumentPage(
                         document_id=existing.id,
                         page_number=page["page_number"],
                         text=page["text"],
+                        extraction_method=page["extraction_method"],
                     )
                 )
+            elif (
+                use_ocr
+                and not saved_page.text.strip()
+                and page["extraction_method"] == "ocr"
+                and page["text"].strip()
+            ):
+                saved_page.text = page["text"]
+                saved_page.extraction_method = "ocr"
         existing_invoice_number = session.scalar(
             select(ExtractedField.id).where(
                 ExtractedField.document_id == existing.id,
@@ -69,13 +87,24 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
 
             if total is not None:
                 save_extracted_field(session, existing.id, total)
+        existing_assets = session.scalar(
+            select(ExtractedField.id).where(
+                ExtractedField.document_id == existing.id,
+                ExtractedField.field_name == "total_assets",
+            )
+        )
 
+        if existing_assets is None:
+            total_assets = extract_total_assets(pages)
+
+            if total_assets is not None:
+                save_extracted_field(session, existing.id, total_assets)
         process_reserve_pdf(session, existing.id, pdf_path)
 
         session.flush()
         return existing
 
-    pages = extract_pdf_pages(pdf_path)
+    pages = extract_pdf_pages(pdf_path, use_ocr=use_ocr)
     extracted = extract_invoice_number(pages)
     total = extract_invoice_total(pages)
     document = Document(
@@ -90,6 +119,7 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
             document_id=document.id,
             page_number=page["page_number"],
             text=page["text"],
+            extraction_method=page["extraction_method"],
         )
         session.add(document_page)
 
@@ -97,6 +127,11 @@ def ingest_pdf(session: Session, pdf_path: Path) -> Document:
         save_extracted_field(session, document.id, extracted)
     if total is not None:
         save_extracted_field(session, document.id, total)
+
+    total_assets = extract_total_assets(pages)
+
+    if total_assets is not None:
+        save_extracted_field(session, document.id, total_assets)
 
     process_reserve_pdf(session, document.id, pdf_path)
 

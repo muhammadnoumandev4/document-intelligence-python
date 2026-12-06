@@ -126,3 +126,234 @@ def test_field_evidence_keeps_second_page_number(tmp_path):
         assert by_name["invoice_total"].page_number == 2
 
         session.rollback()
+    
+def test_ingestion_saves_page_extraction_method(tmp_path, monkeypatch):
+    from app.services.file_hash import hash_file
+    from app.models.document import Document
+
+    test_pdf = tmp_path / "ocr-test.pdf"
+    test_pdf.write_bytes(b"test file")
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        lambda path, use_ocr=False: [
+            {
+                "page_number": 1,
+                "text": "OCR text",
+                "extraction_method": "ocr",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = ingest_pdf(session, test_pdf)
+        session.flush()
+
+        page = session.scalar(
+            select(DocumentPage).where(
+                DocumentPage.document_id == document.id
+            )
+        )
+
+        assert page is not None
+        assert page.extraction_method == "ocr"
+
+        session.rollback()
+
+def test_existing_document_saves_missing_page_method(tmp_path, monkeypatch):
+    from app.models.document import Document
+    from app.services.file_hash import hash_file
+
+    test_pdf = tmp_path / "existing-ocr-test.pdf"
+    test_pdf.write_bytes(b"existing test file")
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        lambda path, use_ocr=False: [
+            {
+                "page_number": 1,
+                "text": "OCR text",
+                "extraction_method": "ocr",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = Document(
+            filename=test_pdf.name,
+            sha256=hash_file(test_pdf),
+        )
+        session.add(document)
+        session.flush()
+
+        ingest_pdf(session, test_pdf)
+        session.flush()
+
+        page = session.scalar(
+            select(DocumentPage).where(
+                DocumentPage.document_id == document.id
+            )
+        )
+
+        assert page is not None
+        assert page.extraction_method == "ocr"
+
+        session.rollback()
+
+def test_ingestion_can_enable_ocr(tmp_path, monkeypatch):
+    test_pdf = tmp_path / "enable-ocr.pdf"
+    test_pdf.write_bytes(b"enable ocr test")
+
+    def fake_extract(pdf_path, use_ocr=False):
+        assert use_ocr is True
+
+        return [
+            {
+                "page_number": 1,
+                "text": "OCR text",
+                "extraction_method": "ocr",
+            }
+        ]
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        fake_extract,
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = ingest_pdf(session, test_pdf, use_ocr=True)
+        session.flush()
+
+        page = session.scalar(
+            select(DocumentPage).where(
+                DocumentPage.document_id == document.id
+            )
+        )
+
+        assert page is not None
+        assert page.text == "OCR text"
+        assert page.extraction_method == "ocr"
+
+        session.rollback()
+
+def test_ocr_retry_updates_existing_empty_page(tmp_path, monkeypatch):
+    from app.models.document import Document
+    from app.services.file_hash import hash_file
+
+    test_pdf = tmp_path / "retry-ocr.pdf"
+    test_pdf.write_bytes(b"retry ocr test")
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        lambda path, use_ocr=False: [
+            {
+                "page_number": 1,
+                "text": "OCR text",
+                "extraction_method": "ocr",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = Document(
+            filename=test_pdf.name,
+            sha256=hash_file(test_pdf),
+        )
+        session.add(document)
+        session.flush()
+
+        session.add(
+            DocumentPage(
+                document_id=document.id,
+                page_number=1,
+                text="",
+                extraction_method="digital",
+            )
+        )
+        session.flush()
+
+        ingest_pdf(session, test_pdf, use_ocr=True)
+        session.flush()
+
+        page = session.scalar(
+            select(DocumentPage).where(
+                DocumentPage.document_id == document.id,
+                DocumentPage.page_number == 1,
+            )
+        )
+
+        assert page.text == "OCR text"
+        assert page.extraction_method == "ocr"
+
+        session.rollback()
+
+def test_ocr_retry_preserves_existing_text(tmp_path, monkeypatch):
+    from app.models.document import Document
+    from app.services.file_hash import hash_file
+
+    test_pdf = tmp_path / "preserve-text.pdf"
+    test_pdf.write_bytes(b"preserve text test")
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        lambda path, use_ocr=False: [
+            {
+                "page_number": 1,
+                "text": "New OCR text",
+                "extraction_method": "ocr",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = Document(
+            filename=test_pdf.name,
+            sha256=hash_file(test_pdf),
+        )
+        session.add(document)
+        session.flush()
+
+        session.add(
+            DocumentPage(
+                document_id=document.id,
+                page_number=1,
+                text="Existing digital text",
+                extraction_method="digital",
+            )
+        )
+        session.flush()
+
+        ingest_pdf(session, test_pdf, use_ocr=True)
+        session.flush()
+
+        page = session.scalar(
+            select(DocumentPage).where(
+                DocumentPage.document_id == document.id,
+                DocumentPage.page_number == 1,
+            )
+        )
+
+        assert page.text == "Existing digital text"
+        assert page.extraction_method == "digital"
+
+        session.rollback()
