@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '../api/client'
-import { MAX_UPLOAD_BYTES, checkPdfFile, describeUploadError } from './upload'
+import { checkPdfFile, describeUploadError } from './upload'
+
+const FIVE_MIB = 5 * 1024 * 1024
 
 function pdf(name: string, bytes: BlobPart[], type = 'application/pdf'): File {
   return new File(bytes, name, { type })
@@ -20,8 +22,19 @@ describe('checkPdfFile', () => {
   })
 
   it('rejects files over 5 MiB', async () => {
-    const big = pdf('big.pdf', ['%PDF-', new Uint8Array(MAX_UPLOAD_BYTES)])
-    expect(await checkPdfFile(big)).toBe('This file is 5.01 MiB. The backend accepts PDFs up to 5 MiB.')
+    const big = pdf('big.pdf', ['%PDF-', new Uint8Array(FIVE_MIB)])
+    expect(await checkPdfFile(big, FIVE_MIB)).toBe('This file is 5.01 MiB. The backend accepts PDFs up to 5 MiB.')
+  })
+
+  it('uses the configured upload limit', async () => {
+    const file = pdf('larger.pdf', ['%PDF-', new Uint8Array(6 * 1024 * 1024)])
+    expect(await checkPdfFile(file, 12 * 1024 * 1024)).toBeNull()
+    expect(await checkPdfFile(file, 4 * 1024 * 1024)).toMatch(/up to 4 MiB/)
+  })
+
+  it('lets the backend validate the size when the limit is unavailable', async () => {
+    const file = pdf('larger.pdf', ['%PDF-', new Uint8Array(6 * 1024 * 1024)])
+    expect(await checkPdfFile(file)).toBeNull()
   })
 
   it('rejects files named .pdf without the PDF signature', async () => {

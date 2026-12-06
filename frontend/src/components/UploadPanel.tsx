@@ -41,6 +41,7 @@ function hasFiles(event: DragEvent): boolean {
 }
 
 export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps) {
+  const uploadConfig = useResource('upload-configuration', (signal) => api.uploadConfiguration(signal))
   const [phase, setPhase] = useState<Phase>({ name: 'empty' })
   const [useOcr, setUseOcr] = useState(false)
   const [dragDepth, setDragDepth] = useState(0)
@@ -81,7 +82,7 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
   async function selectFile(file: File) {
     const selection = ++selectionRef.current
     setPhase({ name: 'checking', file })
-    const problem = await checkPdfFile(file)
+    const problem = await checkPdfFile(file, uploadConfig.data?.max_upload_bytes)
     if (selection !== selectionRef.current) return
     setPhase(problem ? { name: 'invalid', file, problem } : { name: 'ready', file })
   }
@@ -207,7 +208,9 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
               )}
             </span>
             <span id="pdf-file-hint" className="dropzone__hint">
-              PDF only, up to 5 MiB, one file at a time
+              {uploadConfig.data
+                ? `PDF only, up to ${uploadConfig.data.max_upload_mib} MiB, one file at a time`
+                : 'PDF only, one file at a time. The server checks the upload size.'}
             </span>
           </label>
         </div>

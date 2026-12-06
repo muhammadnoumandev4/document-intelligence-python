@@ -15,7 +15,16 @@ from app.schemas.extracted_field import ExtractedFieldResponse
 from app.schemas.upload import UploadResponse
 from app.models.reserve_component import ReserveComponent
 from app.schemas.reserve_component import ReserveComponentResponse
+from app.core.config import settings
 router = APIRouter()
+
+
+@router.get("/configuration/upload")
+def upload_configuration():
+    return {
+        "max_upload_mib": settings.max_upload_mib,
+        "max_upload_bytes": settings.max_upload_mib * 1024 * 1024,
+    }
 
 
 @router.get("/documents", response_model=list[DocumentResponse])
@@ -129,7 +138,7 @@ def upload_document(file: UploadFile, use_ocr: bool = False):
     with TemporaryDirectory() as temp_dir:
         pdf_path = Path(temp_dir) / filename
 
-        max_size = 5 * 1024 * 1024
+        max_size = settings.max_upload_mib * 1024 * 1024
         total_size = 0
 
         with pdf_path.open("wb") as destination:
@@ -139,7 +148,7 @@ def upload_document(file: UploadFile, use_ocr: bool = False):
                 if total_size > max_size:
                     raise HTTPException(
                         status_code=413,
-                        detail="File exceeds the 5 MiB limit",
+                        detail=f"File exceeds the {settings.max_upload_mib} MiB limit",
                     )
 
                 destination.write(chunk)

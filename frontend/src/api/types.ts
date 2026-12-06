@@ -29,6 +29,11 @@ export interface UploadResult {
   pages_without_text: number[]
 }
 
+export interface UploadConfiguration {
+  max_upload_mib: number
+  max_upload_bytes: number
+}
+
 /** GET /documents/{id}/fields → list of ExtractedFieldResponse (schemas/extracted_field.py) */
 export interface ExtractedField {
   field_name: string

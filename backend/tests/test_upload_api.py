@@ -248,3 +248,33 @@ def test_upload_passes_ocr_option_to_ingestion(monkeypatch):
 
     assert response.status_code == 200
     assert received_options == [True]
+
+def test_upload_uses_configured_size_limit(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "max_upload_mib", 1)
+
+    oversized_file = b"%PDF-" + b"x" * (1024 * 1024)
+
+    response = client.post(
+        "/documents/upload",
+        files={
+            "file": ("large.pdf", oversized_file, "application/pdf"),
+        },
+    )
+
+    assert response.status_code == 413
+    assert "1 MiB" in response.json()["detail"]
+
+def test_upload_configuration_returns_limit(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "max_upload_mib", 12)
+
+    response = client.get("/configuration/upload")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "max_upload_mib": 12,
+        "max_upload_bytes": 12 * 1024 * 1024,
+    }

@@ -14,7 +14,7 @@ import './OverviewPage.css'
 const PREVIEW_COUNT = 5
 
 const WORKFLOW = [
-  { title: 'Upload a PDF', text: 'One file at a time, up to 5 MiB.' },
+  { title: 'Upload a PDF', text: 'One file at a time.' },
   { title: 'Extract text and fields', text: 'Rules find supported values. OCR is optional.' },
   { title: 'Review the evidence', text: 'Each value sits next to the text it came from.' },
   { title: 'Search stored data', text: 'Look up extracted fields or full page text.' },

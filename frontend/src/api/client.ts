@@ -12,6 +12,7 @@ import type {
   InvoiceTotals,
   PageSearchResult,
   ReserveComponent,
+  UploadConfiguration,
   UploadResult,
 } from './types'
 
@@ -235,6 +236,9 @@ export function uploadDocument(file: File, options: UploadOptions = {}): Promise
 
 /** Typed wrappers for every backend route the frontend uses. */
 export const api = {
+  uploadConfiguration: (signal?: AbortSignal) =>
+    getJson<UploadConfiguration>('/configuration/upload', { signal }),
+
   health: (signal?: AbortSignal) => getJson<HealthResponse>('/health', { signal }),
 
   databaseHealth: (signal?: AbortSignal) =>

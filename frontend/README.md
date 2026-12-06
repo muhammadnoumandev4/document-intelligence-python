@@ -91,7 +91,7 @@ src/
 
 - **Documents** are listed by ID, highest first. The API has no upload dates,
   so none are shown.
-- **Uploads** are checked in the browser first (PDF signature, 5 MiB limit)
+- **Uploads** are checked in the browser first (PDF signature and configured size limit)
   and sent as `multipart/form-data` in a field named `file`. OCR adds
   `?use_ocr=true`. Uploading a file whose SHA-256 is already stored returns the
   existing document, and the UI says so.
