@@ -186,6 +186,7 @@ async function getJson<T>(path: string, options: RequestOptions = {}): Promise<T
 export interface UploadOptions {
   /** Ask the backend to run OCR on pages that have no digital text. */
   useOcr?: boolean
+  useAi?: boolean
   /** Called with a value from 0 to 1 while the file is being sent. */
   onProgress?: (fraction: number) => void
   /** Called once the whole file has been sent; the backend is now processing it. */
@@ -198,8 +199,12 @@ export interface UploadOptions {
  * No timeout: extraction (especially OCR) can legitimately take a while.
  */
 export function uploadDocument(file: File, options: UploadOptions = {}): Promise<UploadResult> {
-  const { useOcr = false, onProgress, onSent } = options
-  const url = `${API_BASE_URL}/documents/upload${useOcr ? '?use_ocr=true' : ''}`
+  const { useOcr = false, useAi = false, onProgress, onSent } = options
+  const params = new URLSearchParams()
+  if (useOcr) params.set('use_ocr', 'true')
+  if (useAi) params.set('use_ai', 'true')
+  const query = params.toString()
+  const url = `${API_BASE_URL}/documents/upload${query ? `?${query}` : ''}`
 
   return new Promise<UploadResult>((resolve, reject) => {
     const xhr = new XMLHttpRequest()

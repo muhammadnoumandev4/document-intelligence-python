@@ -60,7 +60,9 @@ def test_upload_rejects_corrupt_pdf():
         )
 
     assert response.status_code == 400
-def test_upload_rejects_file_over_5_mb():
+def test_upload_rejects_file_over_5_mb(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "max_upload_mib", 5)
     oversized_file = b"%PDF-" + b"x" * (5 * 1024 * 1024)
 
     response = client.post(

@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     postgres_user: str
     postgres_password: str
     max_upload_mib: int = Field(default=5, ge=1)
+    gemini_api_key: str | None = Field(default=None, repr=False)
+    gemini_model: str = "gemini-3.5-flash-lite"
 
 
 settings = Settings()

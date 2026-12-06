@@ -27,6 +27,7 @@ export interface UploadResult {
   text_status: TextStatus
   /** 1-based page numbers where no text was extracted. */
   pages_without_text: number[]
+  ai_status: 'not_requested' | 'not_configured' | 'not_needed' | 'no_text' | 'extracted' | 'no_valid_result' | 'failed'
 }
 
 export interface UploadConfiguration {

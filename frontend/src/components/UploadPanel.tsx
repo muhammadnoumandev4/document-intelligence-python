@@ -44,6 +44,7 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
   const uploadConfig = useResource('upload-configuration', (signal) => api.uploadConfiguration(signal))
   const [phase, setPhase] = useState<Phase>({ name: 'empty' })
   const [useOcr, setUseOcr] = useState(false)
+  const [useAi, setUseAi] = useState(false)
   const [dragDepth, setDragDepth] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
   const panelRef = useRef<HTMLElement>(null)
@@ -102,6 +103,7 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
     try {
       const result = await api.uploadDocument(file, {
         useOcr: withOcr,
+        useAi,
         onProgress: (progress) =>
           setPhase((current) => (current.name === 'uploading' ? { ...current, progress } : current)),
         onSent: () =>
@@ -231,6 +233,15 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
             Reads pages that have no digital text. Requires Tesseract and Poppler on the backend
             host, and makes uploads slower.
           </p>
+          <div className="checkbox">
+            <input id="use-ai" type="checkbox" checked={useAi} disabled={busy}
+              onChange={(event) => setUseAi(event.target.checked)} aria-describedby="use-ai-help" />
+            <label htmlFor="use-ai">Use Gemini for missing contract number</label>
+          </div>
+          <p id="use-ai-help" className="checkbox__help">
+            If no contract number is found, the first five pages containing text are sent to Google.
+            Results require review. Requires a configured Gemini API key.
+          </p>
           <p className="upload__scope">
             The current rules extract invoice numbers, invoice totals, balance-sheet total assets
             and reserve-study component tables in one supported layout.
@@ -252,6 +263,10 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
       {phase.name !== 'empty' && (
         <div className="upload__status">
           {phase.name === 'done' ? (
+            <>
+            {phase.result.ai_status !== 'not_requested' && (
+              <p role="status">Gemini fallback: {phase.result.ai_status.replaceAll('_', ' ')}</p>
+            )}
             <UploadOutcome
               phase={phase}
               onUploadAgainWithOcr={() => {
@@ -260,6 +275,7 @@ export function UploadPanel({ onUploaded, autoFocus = false }: UploadPanelProps)
               }}
               onUploadAnother={reset}
             />
+            </>
           ) : (
             <>
               <FileRow

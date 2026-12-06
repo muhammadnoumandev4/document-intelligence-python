@@ -140,3 +140,38 @@ def test_invoice_number_keeps_ocr_text_source():
     assert result["raw_value"] == "INV-001"
     assert result["extraction_method"] == "rule"
     assert result["text_source"] == "ocr"
+
+def test_extract_contract_number_with_evidence():
+    from app.services.field_extraction import extract_contract_number
+
+    pages = [
+        {
+            "page_number": 1,
+            "text": "Contract No. 2024-26",
+        }
+    ]
+
+    result = extract_contract_number(pages)
+
+    assert result is not None
+    assert result["field_name"] == "contract_number"
+    assert result["raw_value"] == "2024-26"
+    assert result["page_number"] == 1
+    assert result["evidence_snippet"] == "Contract No. 2024-26"
+    assert result["extraction_method"] == "rule"
+
+def test_contract_number_rule_does_not_guess():
+    from app.services.field_extraction import extract_contract_number
+
+    lines = [
+        "Invoice No. 2024-26",
+        "Contract No.",
+        "Previous Contract No. 2024-26",
+    ]
+
+    for line in lines:
+        pages = [{"page_number": 1, "text": line}]
+
+        result = extract_contract_number(pages)
+
+        assert result is None

@@ -20,6 +20,16 @@ Extraction is format-specific: a successful upload or extracted text does not
 guarantee that structured fields will be found. Always check results against the
 source document, especially when using OCR.
 
+An optional Gemini fallback can suggest a missing contract number. It is off by
+default and requires `GEMINI_API_KEY` in the root `.env`. When selected, the
+first five pages containing text are sent to Google if no contract number is
+already available. Check document privacy and your Google API billing before use.
+Results are validated against page text and marked for review. The feature can
+be tested without a key using the fake provider tests; no key is needed for the
+rest of the application. Model availability and API access depend on your account.
+The model defaults to `gemini-3.5-flash-lite` and can be changed with
+`GEMINI_MODEL` in `.env`.
+
 ## Requirements
 
 - Python 3.12 and Node.js 22.12 or newer (Node 24 recommended)

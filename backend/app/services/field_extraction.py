@@ -143,3 +143,25 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
                     }
 
     return None
+
+def extract_contract_number(pages: list[dict]) -> dict | None:
+    pattern = r"Contract No\.\s+([A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)"
+
+    for page in pages:
+        for line in page["text"].splitlines():
+            match = re.fullmatch(pattern, line.strip(), flags=re.IGNORECASE)
+
+            if match:
+                raw_value = match.group(1)
+
+                return {
+                    "field_name": "contract_number",
+                    "raw_value": raw_value,
+                    "normalized_value": raw_value,
+                    "page_number": page["page_number"],
+                    "evidence_snippet": line,
+                    "extraction_method": "rule",
+                    "text_source": page.get("extraction_method"),
+                }
+
+    return None

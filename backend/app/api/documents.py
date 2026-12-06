@@ -16,6 +16,9 @@ from app.schemas.upload import UploadResponse
 from app.models.reserve_component import ReserveComponent
 from app.schemas.reserve_component import ReserveComponentResponse
 from app.core.config import settings
+from app.services.ai_fallback import AIProviderError, extract_contract_number_with_fallback
+from app.services.gemini_provider import extract_contract_number as gemini_extract_contract_number
+from app.services.field_storage import save_extracted_field
 router = APIRouter()
 
 
@@ -120,7 +123,7 @@ def list_document_fields(document_id: int):
 
 
 @router.post("/documents/upload", response_model=UploadResponse)
-def upload_document(file: UploadFile, use_ocr: bool = False):
+def upload_document(file: UploadFile, use_ocr: bool = False, use_ai: bool = False):
     header = file.file.read(5)
 
     if header != b"%PDF-":
@@ -168,6 +171,40 @@ def upload_document(file: UploadFile, use_ocr: bool = False):
                 .order_by(DocumentPage.page_number)
             ).all()
 
+            ai_status = "not_requested"
+            if use_ai:
+                existing_contract = session.scalar(
+                    select(ExtractedField.id).where(
+                        ExtractedField.document_id == document.id,
+                        ExtractedField.field_name == "contract_number",
+                    )
+                )
+                ai_pages = [
+                    {"page_number": page.page_number, "text": page.text,
+                     "extraction_method": page.extraction_method}
+                    for page in saved_pages if page.text.strip()
+                ][:5]
+                if existing_contract is not None:
+                    ai_status = "not_needed"
+                elif not ai_pages:
+                    ai_status = "no_text"
+                elif not settings.gemini_api_key:
+                    ai_status = "not_configured"
+                else:
+                    try:
+                        from google import genai
+                        client = genai.Client(api_key=settings.gemini_api_key)
+                        result = extract_contract_number_with_fallback(
+                            ai_pages, lambda source: gemini_extract_contract_number(source, client)
+                        )
+                        if result is None:
+                            ai_status = "no_valid_result"
+                        else:
+                            save_extracted_field(session, document.id, result)
+                            ai_status = "extracted"
+                    except AIProviderError:
+                        ai_status = "failed"
+
             pages = [{"text": page.text} for page in saved_pages]
             text_status = classify_pdf_text(pages)
 
@@ -184,6 +221,7 @@ def upload_document(file: UploadFile, use_ocr: bool = False):
                 "filename": document.filename,
                 "text_status": text_status,
                 "pages_without_text": pages_without_text,
+                "ai_status": ai_status,
             }
 
 @router.get(

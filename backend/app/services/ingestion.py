@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models.document_page import DocumentPage
 from app.models.document import Document
 from app.services.field_extraction import (
+    extract_contract_number,
     extract_invoice_number,
     extract_invoice_total,
 )
@@ -117,6 +118,17 @@ def ingest_pdf(
 
             if total_assets is not None:
                 save_extracted_field(session, existing.id, total_assets)
+
+        existing_contract_number = session.scalar(
+            select(ExtractedField.id).where(
+                ExtractedField.document_id == existing.id,
+                ExtractedField.field_name == "contract_number",
+            )
+        )
+        if existing_contract_number is None:
+            contract_number = extract_contract_number(pages)
+            if contract_number is not None:
+                save_extracted_field(session, existing.id, contract_number)
         process_reserve_pdf(session, existing.id, pdf_path)
 
         session.flush()
@@ -145,6 +157,10 @@ def ingest_pdf(
         save_extracted_field(session, document.id, extracted)
     if total is not None:
         save_extracted_field(session, document.id, total)
+
+    contract_number = extract_contract_number(pages)
+    if contract_number is not None:
+        save_extracted_field(session, document.id, contract_number)
 
     total_assets = extract_total_assets(pages)
 
