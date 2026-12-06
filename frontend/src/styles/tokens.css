@@ -1,0 +1,68 @@
+/*
+ * Design tokens. Every colour and size used in the app comes from here.
+ *
+ * Palette: warm stone page, white sheets for data, one deep teal accent.
+ * Verbatim document text (evidence, raw values, hashes) uses Geist Mono;
+ * interface text and interpreted values use Geist.
+ * All text colours meet WCAG AA contrast on the paper and sheet backgrounds.
+ */
+:root {
+  /* Surfaces */
+  --color-paper: #f3f2ee;
+  --color-sheet: #ffffff;
+  --color-sheet-subtle: #faf9f6;
+  --color-sheet-hover: #f7f6f2;
+  --color-slip: #fbfaf6;
+  --color-slip-edge: #e4dfd3;
+
+  /* Ink */
+  --color-ink: #1e2422;
+  --color-ink-muted: #545b58;
+  --color-ink-soft: #646b68;
+
+  /* Lines */
+  --color-rule: #e3e0d9;
+  --color-rule-strong: #cfcbc2;
+  --color-control-border: #8c8f8a; /* 3:1 against white, for form controls */
+
+  /* Accent: deep teal */
+  --color-accent: #0f5c5e;
+  --color-accent-strong: #0b4648;
+  --color-accent-wash: #e5efed;
+  --color-mark: #cfe7e1;
+  --color-mark-edge: #2c8a80;
+
+  /* Status: text colour and a pale wash for backgrounds */
+  --color-ok: #2d6a3e;
+  --color-ok-wash: #e6f0e7;
+  --color-attention: #85530a;
+  --color-attention-wash: #f6ecd6;
+  --color-error: #a12f28;
+  --color-error-wash: #f8e6e3;
+  --color-neutral: #545b58;
+  --color-neutral-wash: #eceae5;
+
+  /* Type */
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-md: 0.875rem; /* 14px */
+  --text-base: 0.9375rem; /* 15px */
+  --text-lg: 1.0625rem; /* 17px */
+  --text-xl: 1.3125rem; /* 21px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.5rem; /* 40px */
+
+  /* Shape: bigger containers get bigger radii */
+  --radius-panel: 12px;
+  --radius-control: 8px;
+  --radius-slip: 6px;
+  --radius-pill: 999px;
+  --shadow-panel: 0 1px 0 rgb(30 36 34 / 0.04);
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --content-max: 1180px;
+  --stack-gap: 24px;
+}
