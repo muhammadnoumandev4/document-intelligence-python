@@ -1,0 +1,118 @@
+.totals__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 24px 40px;
+  padding: 26px 24px 26px;
+}
+
+.totals__label {
+  color: var(--color-ink-muted);
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+
+.totals__value {
+  margin-top: 6px;
+  font-size: var(--text-3xl);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.totals__caption {
+  margin-top: 10px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.totals__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.totals__stat {
+  padding: 14px 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet-subtle);
+}
+
+.totals__stat dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+.totals__stat-value {
+  margin-top: 4px;
+  font-size: 1.5rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.totals__stat-note {
+  margin-top: 2px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.totals__warning {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-attention);
+  font-size: var(--text-md);
+  font-weight: 550;
+}
+
+.endpoint,
+.definitions code {
+  padding: 1px 5px;
+  border: 1px solid var(--color-rule);
+  border-radius: 4px;
+  background: var(--color-paper);
+  font-size: 0.85em;
+}
+
+.definitions {
+  padding: 4px 20px 8px;
+}
+
+.definitions__item {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.definitions__item:last-child {
+  border-bottom: 0;
+}
+
+.definitions dt {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.definitions dd {
+  max-width: 72ch;
+  color: var(--color-ink-muted);
+  font-size: var(--text-md);
+}
+
+@media (max-width: 760px) {
+  .totals__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .definitions__item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
