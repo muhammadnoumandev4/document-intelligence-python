@@ -1,155 +1,133 @@
-# FiXA Document Intelligence — Practice MVP
+# Document Intelligence
 
-A small Python practice project for extracting information from digital PDFs,
-storing document data in PostgreSQL, and searching it through an API.
+A local document-intelligence application for uploading PDFs, extracting text
+and selected fields, storing results in PostgreSQL, and searching their source
+pages. A React dashboard provides upload, document review, search and a simple
+invoice-total summary.
 
-This is a practice project. The real assessment PDFs and required fields have
-not yet been provided.
+## What it does
+
+- Extracts page text from digital PDFs; optional OCR handles pages without text.
+- Uses deterministic rules to identify selected invoice numbers, invoice totals
+  and balance-sheet total assets. Parses reserve components from one supported
+  table layout.
+- Stores document fingerprints, page text, extracted values, source page and
+  evidence; results are marked for review.
+- Searches extracted fields and page text using PostgreSQL full-text search.
+- Identifies duplicate uploads by SHA-256 and reports text and extraction status.
+
+Extraction is format-specific: a successful upload or extracted text does not
+guarantee that structured fields will be found. Always check results against the
+source document, especially when using OCR.
 
 ## Requirements
 
-- Python 3.12
-- Docker Desktop
-- Docker Compose
+- Python 3.12 and Node.js 22.12 or newer (Node 24 recommended)
+- Docker and Docker Compose (`docker compose` or `docker-compose`)
+- Optional OCR: Tesseract and Poppler (`tesseract` and `pdftoppm` on `PATH`)
 
-## Setup
+The commands below use `docker-compose`; replace it with `docker compose` if
+that is the command available on your machine.
 
-Run these commands from the project root.
+## Run locally
 
-For a new setup, create a local settings file:
+From the project root, create a local configuration file and choose a password:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` and choose a local PostgreSQL password. Do not commit this file.
-If you already have a working `.env`, keep it instead of overwriting it.
+Keep `.env` private. If it already exists, edit it instead of overwriting it.
+`MAX_UPLOAD_MIB` controls the maximum upload size and defaults to 5 MiB. Change
+it in `.env` and restart the API to apply a new limit. PostgreSQL credentials
+are initialized when the Docker volume is first created; changing the password
+in `.env` later does not change an existing database's password.
 
-Start PostgreSQL:
+Start PostgreSQL and wait for it to become healthy:
 
 ```bash
 docker-compose up -d
 docker-compose ps
 ```
 
-Wait until the database status is healthy.
-
-Create the Python environment and install dependencies:
+In a terminal, set up and start the backend:
 
 ```bash
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-Apply database migrations:
-
-```bash
 python -m alembic upgrade head
-```
-
-Start the API:
-
-```bash
 python -m uvicorn app.main:app --reload
 ```
 
-Open the API documentation at http://127.0.0.1:8000/docs.
+API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
-## Current functionality
-
-- Upload a digital PDF and extract its page text.
-- Extract a sample invoice number and total using deterministic rules.
-- Store the document, page text, extracted field and evidence.
-- Search extracted fields and document pages.
-- Identify sequential duplicate uploads by file hash.
-
-## Current limitations
-
-- The invoice rule is a practice example, not a confirmed assessment requirement.
-- Scanned PDFs requiring OCR are not supported yet.
-- Tests require PostgreSQL, the test database, migrations, and the sample PDF.
-- Concurrent duplicate uploads need further handling.
-
-## API usage
-
-With the API running, upload the sample PDF. Run this command from the
-`backend` directory in a second terminal:
+In another terminal, start the frontend:
 
 ```bash
-curl -X POST \
-  -F "file=@../sample_documents/sample_invoice.pdf" \
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [http://localhost:5173](http://localhost:5173). The frontend development
+server forwards API requests to the backend on port 8000. See
+[frontend/README.md](frontend/README.md) for frontend configuration.
+
+## Try it
+
+1. In the dashboard, upload `sample_documents/sample_invoice.pdf`.
+2. Open the document to inspect extracted values, page numbers and evidence.
+3. Use **Search** to find `Example` in page text or `INV-001` in extracted fields.
+4. Open **Analytics** for a summary of extracted invoice totals.
+
+For scanned pages, install the optional OCR tools (on macOS with Homebrew:
+`brew install tesseract poppler`) and select OCR during upload. OCR is attempted
+only for pages without digital text. Blank pages may also have no text.
+
+You can also use the API from the project root:
+
+```bash
+curl -X POST -F 'file=@sample_documents/sample_invoice.pdf' \
   http://127.0.0.1:8000/documents/upload
-```
 
-The upload response includes the document ID, filename, and text status:
-
-```json
-{
-  "id": 5,
-  "filename": "sample_invoice.pdf",
-  "text_status": "text_extracted",
-  "pages_without_text": []
-}
-```
-
-The ID may differ. `text_status` can be:
-
-- `text_extracted`: every page has some extractable text.
-- `partial_text`: some pages have text and others do not.
-- `no_text`: no pages have extractable text.
-
-`pages_without_text` lists the page numbers where no text was extracted.
-A page without text may be blank or scanned; this status does not distinguish
-between them. OCR is not implemented.
-
-The response includes the document ID. Use that ID to view its extracted fields:
-
-```bash
-curl http://127.0.0.1:8000/documents
-curl http://127.0.0.1:8000/documents/ID/fields
-```
-
-Replace `ID` with the ID returned by the API.
-
-Search extracted fields:
-
-```bash
-curl --get --data-urlencode "q=INV-001" \
-  http://127.0.0.1:8000/search
-```
-
-Search full page text:
-
-```bash
-curl --get --data-urlencode "q=Example Roofing" \
+curl --get --data-urlencode 'q=Example' \
   http://127.0.0.1:8000/search/pages
 ```
 
+Use the document ID from the upload response with
+`GET /documents/{document_id}/fields` or
+`GET /documents/{document_id}/reserve-components` to inspect extracted results.
+
 ## Tests
 
-Tests use a separate PostgreSQL database named `fixa_test`. The normal
-application continues to use the database configured in `.env`.
-
-For a new setup, create the test database once from the project root:
+Tests require a separate PostgreSQL database named `fixa_test`. From the project
+root, create it once (skip this command if it already exists):
 
 ```bash
 docker-compose exec db sh -c 'createdb -U "$POSTGRES_USER" "${POSTGRES_DB}_test"'
 ```
 
-From the `backend` directory, apply migrations to the test database:
+This command assumes `POSTGRES_DB=fixa` in `.env`. From `backend`, with the
+virtual environment active, migrate the test database and run the tests:
 
 ```bash
 POSTGRES_DB=fixa_test python -m alembic upgrade head
-```
-
-Then run the tests:
-
-```bash
 python -m pytest -q
 ```
 
-Pytest selects `fixa_test` and ingests the sample PDF automatically through
-`tests/conftest.py`. The test database and migrations must already exist.
-The sample record remains in the test database after the run.
+The test setup selects `fixa_test` and seeds the included sample PDF. From
+`frontend`, run `npm test`, `npm run lint`, and `npm run build` for frontend
+checks.
+
+## Limitations
+
+- Rules and reserve-table parsing support specific formats, not arbitrary PDFs.
+  OCR can introduce errors and extracted results require human review.
+- The analytics sum extracted invoice totals; it is not verified spending and
+  does not check payment status or currency.
+- The API stores extracted text and evidence, but does not serve the original
+  PDF for preview or download. Review status is currently read-only.
+- Sequential duplicates are identified by file hash; concurrent duplicate
+  uploads need further handling.
