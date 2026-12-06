@@ -27,7 +27,31 @@ def extract_invoice_total(pages: list[dict]) -> dict | None:
 
                 raw_value = next_line_amount.group(0)
                 evidence = line + "\n" + next_line
+            elif (
+                re.search(
+                    r"\battached\s+invoice\s*#\s*[A-Za-z0-9][A-Za-z0-9-]*\b",
+                    line,
+                    flags=re.IGNORECASE,
+                )
+                and index + 1 < len(lines)
+                and not line.rstrip().endswith((".", "!", "?"))
+            ):
+                next_line = lines[index + 1]
+                evidence = line + "\n" + next_line
 
+                if evidence.count("$") != 1:
+                    continue
+
+                amount_match = re.search(
+                    rf"\bin the amount of\s*({amount_pattern})",
+                    next_line,
+                    flags=re.IGNORECASE,
+                )
+
+                if not amount_match:
+                    continue
+
+                raw_value = amount_match.group(1)
             else:
                 continue
 
