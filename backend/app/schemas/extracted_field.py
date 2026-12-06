@@ -9,3 +9,4 @@ class ExtractedFieldResponse(BaseModel):
     evidence_snippet: str
     extraction_method: str
     review_status: str
+    text_source: str | None

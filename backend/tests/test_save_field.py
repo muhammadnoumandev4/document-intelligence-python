@@ -24,10 +24,12 @@ def test_save_extracted_field():
             "page_number": 1,
             "evidence_snippet": "Invoice Number: INV-001",
             "extraction_method": "rule",
+            "text_source": "ocr",
         }
 
         saved = save_extracted_field(session, document.id, extracted)
-
+        session.refresh(saved)
+        assert saved.text_source == "ocr"
         assert saved.document_id == document.id
         assert saved.raw_value == "INV-001"
         assert saved.evidence_snippet == "Invoice Number: INV-001"

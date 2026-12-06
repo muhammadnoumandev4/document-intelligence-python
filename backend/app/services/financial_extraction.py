@@ -22,6 +22,7 @@ def extract_total_assets(pages: list[dict]) -> dict | None:
                     "page_number": page["page_number"],
                     "evidence_snippet": line,
                     "extraction_method": "rule",
+                    "text_source": page.get("extraction_method"),
                 }
 
     return None

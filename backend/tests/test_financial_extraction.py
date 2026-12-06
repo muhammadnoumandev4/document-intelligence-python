@@ -76,3 +76,20 @@ def test_total_assets_rejects_malformed_amount():
     result = extract_total_assets(pages)
 
     assert result is None
+
+def test_total_assets_keeps_text_source():
+    from app.services.financial_extraction import extract_total_assets
+
+    pages = [
+        {
+            "page_number": 5,
+            "text": "Total assets 109,866",
+            "extraction_method": "digital",
+        }
+    ]
+
+    result = extract_total_assets(pages)
+
+    assert result is not None
+    assert result["extraction_method"] == "rule"
+    assert result["text_source"] == "digital"

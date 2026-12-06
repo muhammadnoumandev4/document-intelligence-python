@@ -9,9 +9,10 @@ import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState, ErrorState, LoadingLines } from '../components/States'
 import { ReviewStatus } from '../components/StatusLabel'
+import { DocumentStatus } from '../components/DocumentStatus'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useResource } from '../hooks/useResource'
-import { fieldLabel, formatCount, methodLabel, parseDocumentId } from '../lib/format'
+import { fieldLabel, formatCount, methodLabel, parseDocumentId, textSourceLabel } from '../lib/format'
 import { findValueRanges } from '../lib/highlight'
 import './DocumentDetailPage.css'
 
@@ -101,6 +102,17 @@ export function DocumentDetailPage() {
           evidence for each value, but doesn’t serve the original file, so there is no PDF preview.
         </p>
       </PageHeader>
+
+      {document && (
+        <section className="panel" aria-labelledby="extraction-status-title">
+          <div className="panel__header">
+            <h2 id="extraction-status-title" className="panel__title">Extraction status</h2>
+          </div>
+          <div className="extraction-status-detail">
+            <DocumentStatus document={document} />
+          </div>
+        </section>
+      )}
 
       <section className="detail-section" aria-labelledby="fields-title">
         <div className="section-header">
@@ -207,6 +219,10 @@ function FieldCard({ field }: { field: ExtractedField }) {
         <div className="field-card__fact">
           <dt>Extraction method</dt>
           <dd>{methodLabel(field.extraction_method)}</dd>
+        </div>
+        <div className="field-card__fact">
+          <dt>Text source</dt>
+          <dd>{textSourceLabel(field.text_source)}</dd>
         </div>
       </dl>
 

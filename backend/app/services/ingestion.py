@@ -62,6 +62,24 @@ def ingest_pdf(
             ):
                 saved_page.text = page["text"]
                 saved_page.extraction_method = "ocr"
+
+        session.flush()
+
+        stored_pages = session.scalars(
+            select(DocumentPage)
+            .where(DocumentPage.document_id == existing.id)
+            .order_by(DocumentPage.page_number)
+        ).all()
+
+        pages = [
+            {
+                "page_number": stored_page.page_number,
+                "text": stored_page.text,
+                "extraction_method": stored_page.extraction_method,
+            }
+            for stored_page in stored_pages
+        ]
+
         existing_invoice_number = session.scalar(
             select(ExtractedField.id).where(
                 ExtractedField.document_id == existing.id,

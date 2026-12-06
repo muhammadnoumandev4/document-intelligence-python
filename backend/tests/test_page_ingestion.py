@@ -357,3 +357,60 @@ def test_ocr_retry_preserves_existing_text(tmp_path, monkeypatch):
         assert page.extraction_method == "digital"
 
         session.rollback()
+
+def test_retry_extracts_field_from_saved_page(tmp_path, monkeypatch):
+    from app.models.document import Document
+    from app.models.extracted_field import ExtractedField
+    from app.services.file_hash import hash_file
+
+    test_pdf = tmp_path / "source-check.pdf"
+    test_pdf.write_bytes(b"source consistency test")
+
+    monkeypatch.setattr(
+        "app.services.ingestion.extract_pdf_pages",
+        lambda path, use_ocr=False: [
+            {
+                "page_number": 1,
+                "text": "Invoice Number: RETRY-2",
+                "extraction_method": "ocr",
+            }
+        ],
+    )
+    monkeypatch.setattr(
+        "app.services.ingestion.process_reserve_pdf",
+        lambda session, document_id, pdf_path: None,
+    )
+
+    with Session(engine) as session:
+        document = Document(
+            filename=test_pdf.name,
+            sha256=hash_file(test_pdf),
+        )
+        session.add(document)
+        session.flush()
+
+        session.add(
+            DocumentPage(
+                document_id=document.id,
+                page_number=1,
+                text="Invoice Number: ORIGINAL-1",
+                extraction_method="digital",
+            )
+        )
+        session.flush()
+
+        ingest_pdf(session, test_pdf, use_ocr=True)
+        session.flush()
+
+        field = session.scalar(
+            select(ExtractedField).where(
+                ExtractedField.document_id == document.id,
+                ExtractedField.field_name == "invoice_number",
+            )
+        )
+
+        assert field is not None
+        assert field.raw_value == "ORIGINAL-1"
+        assert field.evidence_snippet == "Invoice Number: ORIGINAL-1"
+
+        session.rollback()

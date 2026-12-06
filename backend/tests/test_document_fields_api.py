@@ -38,3 +38,14 @@ def test_document_fields_response_is_documented():
     assert response_schema.get("items", {}).get("$ref") == (
         "#/components/schemas/ExtractedFieldResponse"
     )
+
+def test_document_fields_schema_includes_text_source():
+    response = client.get("/openapi.json")
+    schema = response.json()
+
+    properties = (
+        schema["components"]["schemas"]
+        ["ExtractedFieldResponse"]["properties"]
+    )
+
+    assert "text_source" in properties

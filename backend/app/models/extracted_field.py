@@ -28,3 +28,4 @@ class ExtractedField(Base):
     normalized_value: Mapped[str | None] = mapped_column(Text, nullable=True)
     extraction_method: Mapped[str] = mapped_column(Text, nullable=False)
     review_status: Mapped[str] = mapped_column(Text, nullable=False)
+    text_source: Mapped[str | None] = mapped_column(Text, nullable=True)

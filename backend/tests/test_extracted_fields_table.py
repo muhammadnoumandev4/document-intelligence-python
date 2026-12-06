@@ -32,3 +32,14 @@ def test_extracted_fields_table_preserves_provenance():
         and key["referred_columns"] == ["id"]
         for key in foreign_keys
     )
+
+def test_extracted_fields_has_nullable_text_source():
+    inspector = inspect(engine)
+
+    columns = {
+        column["name"]: column
+        for column in inspector.get_columns("extracted_fields")
+    }
+
+    assert "text_source" in columns
+    assert columns["text_source"]["nullable"] is True

@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from fastapi import APIRouter, HTTPException, UploadFile
 from pdfplumber.utils.exceptions import PdfminerException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.models.extracted_field import ExtractedField
 from app.core.database import engine
@@ -23,14 +23,62 @@ def list_documents():
     with Session(engine) as session:
         documents = session.scalars(select(Document)).all()
 
-        return [
-            {
+        page_counts = {
+            document_id: (total, with_text)
+            for document_id, total, with_text in session.execute(
+                select(
+                    DocumentPage.document_id,
+                    func.count(),
+                    func.count().filter(DocumentPage.text.op("~")(r"\S")),
+                ).group_by(DocumentPage.document_id)
+            )
+        }
+        field_counts = {
+            document_id: (total, needs_review)
+            for document_id, total, needs_review in session.execute(
+                select(
+                    ExtractedField.document_id,
+                    func.count(),
+                    func.count().filter(ExtractedField.review_status == "needs_review"),
+                ).group_by(ExtractedField.document_id)
+            )
+        }
+        component_counts = {
+            document_id: (total, needs_review)
+            for document_id, total, needs_review in session.execute(
+                select(
+                    ReserveComponent.document_id,
+                    func.count(),
+                    func.count().filter(ReserveComponent.review_status == "needs_review"),
+                ).group_by(ReserveComponent.document_id)
+            )
+        }
+
+        results = []
+        for document in documents:
+            total_pages, pages_with_text = page_counts.get(document.id, (0, 0))
+            if not total_pages:
+                text_status = None
+            elif not pages_with_text:
+                text_status = "no_text"
+            elif pages_with_text == total_pages:
+                text_status = "text_extracted"
+            else:
+                text_status = "partial_text"
+
+            fields, fields_to_review = field_counts.get(document.id, (0, 0))
+            components, components_to_review = component_counts.get(document.id, (0, 0))
+            results.append({
                 "id": document.id,
                 "filename": document.filename,
                 "sha256": document.sha256,
-            }
-            for document in documents
-        ]
+                "text_status": text_status,
+                "field_count": fields,
+                "reserve_component_count": components,
+                "needs_review_count": fields_to_review + components_to_review,
+            })
+
+        return results
 
 
 @router.get("/documents/{document_id}/fields", response_model=list[ExtractedFieldResponse])
@@ -55,6 +103,7 @@ def list_document_fields(document_id: int):
                 "page_number": field.page_number,
                 "evidence_snippet": field.evidence_snippet,
                 "extraction_method": field.extraction_method,
+                "text_source": field.text_source,
                 "review_status": field.review_status,
             }
             for field in fields

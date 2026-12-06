@@ -11,6 +11,10 @@ export interface DocumentSummary {
   id: number
   filename: string
   sha256: string
+  text_status: TextStatus | null
+  field_count: number
+  reserve_component_count: number
+  needs_review_count: number
 }
 
 /** How much digital text the backend found across a PDF's pages. */
@@ -33,6 +37,7 @@ export interface ExtractedField {
   page_number: number
   evidence_snippet: string
   extraction_method: string
+  text_source: string | null
   review_status: string
 }
 

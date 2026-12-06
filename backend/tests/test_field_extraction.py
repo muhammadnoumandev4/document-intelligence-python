@@ -18,6 +18,7 @@ def test_extract_invoice_number_with_evidence():
         "page_number": 1,
         "evidence_snippet": "Invoice Number: INV-001",
         "extraction_method": "rule",
+        "text_source": None,
     }
 
 def test_invoice_number_on_second_page():
@@ -121,3 +122,21 @@ def test_invoice_number_in_ocr_sentence():
     assert result["raw_value"] == "106358080"
     assert result["page_number"] == 1
     assert result["evidence_snippet"] == line
+
+def test_invoice_number_keeps_ocr_text_source():
+    from app.services.field_extraction import extract_invoice_number
+
+    pages = [
+        {
+            "page_number": 1,
+            "text": "Invoice Number: INV-001",
+            "extraction_method": "ocr",
+        }
+    ]
+
+    result = extract_invoice_number(pages)
+
+    assert result is not None
+    assert result["raw_value"] == "INV-001"
+    assert result["extraction_method"] == "rule"
+    assert result["text_source"] == "ocr"

@@ -1,26 +1,6 @@
 import re
 from decimal import Decimal
 
-def extract_invoice_number(pages: list[dict]) -> dict | None:
-    for page in pages:
-        for line in page["text"].splitlines():
-            if line.lower().startswith("invoice number:"):
-                raw_value = line.split(":", 1)[1].strip()
-
-                if not raw_value:
-                    continue
-
-                return {
-                    "field_name": "invoice_number",
-                    "raw_value": raw_value,
-                    "normalized_value": raw_value,
-                    "page_number": page["page_number"],
-                    "evidence_snippet": line,
-                    "extraction_method": "rule",
-                }
-
-    return None
-
 def extract_invoice_total(pages: list[dict]) -> dict | None:
     amount_pattern = r"\$\s*(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)\.[0-9]{2}"
 
@@ -60,6 +40,7 @@ def extract_invoice_total(pages: list[dict]) -> dict | None:
                 "page_number": page["page_number"],
                 "evidence_snippet": evidence,
                 "extraction_method": "rule",
+                "text_source": page.get("extraction_method"),
             }
 
     return None
@@ -91,6 +72,7 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
                     "page_number": page["page_number"],
                     "evidence_snippet": line,
                     "extraction_method": "rule",
+                    "text_source": page.get("extraction_method"),
                 }
             attached_invoice = re.search(
                 r"\battached\s+invoice\s*#\s*([A-Za-z0-9][A-Za-z0-9-]*)\b",
@@ -108,6 +90,7 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
                     "page_number": page["page_number"],
                     "evidence_snippet": line,
                     "extraction_method": "rule",
+                    "text_source": page.get("extraction_method"),
                 }
             header = re.fullmatch(
                 r"date\s+invoice\s*#",
@@ -132,6 +115,7 @@ def extract_invoice_number(pages: list[dict]) -> dict | None:
                         "page_number": page["page_number"],
                         "evidence_snippet": evidence,
                         "extraction_method": "rule",
+                        "text_source": page.get("extraction_method"),
                     }
 
     return None

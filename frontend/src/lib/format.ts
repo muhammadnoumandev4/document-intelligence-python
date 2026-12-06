@@ -56,6 +56,13 @@ export function methodLabel(method: string): string {
   return METHOD_LABELS[method] ?? humanize(method)
 }
 
+export function textSourceLabel(source: string | null | undefined): string {
+  if (!source) return 'Unknown'
+  if (source === 'ocr') return 'OCR'
+  if (source === 'digital') return 'Digital PDF text'
+  return humanize(source)
+}
+
 /** First characters of a SHA-256 hash, enough to tell documents apart at a glance. */
 export function shortHash(hash: string, length = 12): string {
   return hash.length > length ? `${hash.slice(0, length)}…` : hash

@@ -4,6 +4,7 @@ import type { DocumentSummary } from '../api/types'
 import { shortHash } from '../lib/format'
 import { FileName } from './FileName'
 import { Icon } from './Icon'
+import { DocumentStatus } from './DocumentStatus'
 
 interface DocumentTableProps {
   documents: DocumentSummary[]
@@ -36,6 +37,7 @@ export function DocumentTable({ documents, caption, marked }: DocumentTableProps
               ID
             </th>
             <th scope="col">SHA-256 fingerprint</th>
+            <th scope="col">Extraction status</th>
           </tr>
         </thead>
         <tbody>
@@ -62,6 +64,7 @@ export function DocumentTable({ documents, caption, marked }: DocumentTableProps
                     {shortHash(document.sha256)}
                   </code>
                 </td>
+                <td><DocumentStatus document={document} /></td>
               </tr>
             )
           })}

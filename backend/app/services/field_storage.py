@@ -17,6 +17,7 @@ def save_extracted_field(
         normalized_value=extracted["normalized_value"],
         extraction_method=extracted["extraction_method"],
         review_status="needs_review",
+        text_source=extracted.get("text_source")
     )
 
     session.add(field)

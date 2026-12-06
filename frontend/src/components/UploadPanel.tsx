@@ -445,7 +445,11 @@ function UploadOutcome({
       api.listFields(result.id, signal),
       api.listReserveComponents(result.id, signal),
     ])
-    return { fields: fields.length, components: components.length }
+    return {
+      fields: fields.length,
+      components: components.length,
+      needsReview: [...fields, ...components].filter((item) => item.review_status === 'needs_review').length,
+    }
   })
 
   const title = retriedWithOcr
@@ -484,7 +488,7 @@ function UploadOutcome({
           <dd>{missing.length === 0 ? 'None' : formatPageList(missing)}</dd>
         </div>
         <div>
-          <dt>Stored for review</dt>
+          <dt>Extracted results</dt>
           <dd>
             {counts.status === 'success' && counts.data
               ? `${formatCount(counts.data.fields, 'field')}, ${formatCount(counts.data.components, 'reserve component')}`
@@ -494,6 +498,18 @@ function UploadOutcome({
           </dd>
         </div>
       </dl>
+
+      {counts.status === 'success' && counts.data && (
+        <p className="outcome__note">
+          {counts.data.needsReview > 0
+            ? `Review required for ${formatCount(counts.data.needsReview, 'result')}.`
+            : counts.data.fields + counts.data.components === 0 && result.text_status !== 'no_text'
+              ? 'No supported fields or reserve components found in the extracted text.'
+              : counts.data.fields + counts.data.components === 0
+                ? 'No fields or reserve components extracted.'
+                : 'No results are marked needs review.'}
+        </p>
+      )}
 
       {matchedExisting && !retriedWithOcr && (
         <p className="outcome__note">

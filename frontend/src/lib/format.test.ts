@@ -7,6 +7,7 @@ import {
   humanize,
   parseDocumentId,
   shortHash,
+  textSourceLabel,
 } from './format'
 
 describe('formatDecimal', () => {
@@ -47,6 +48,13 @@ describe('formatPageList', () => {
 })
 
 describe('labels', () => {
+  it('labels OCR, digital and unknown text sources', () => {
+    expect(textSourceLabel('ocr')).toBe('OCR')
+    expect(textSourceLabel('digital')).toBe('Digital PDF text')
+    expect(textSourceLabel(null)).toBe('Unknown')
+    expect(textSourceLabel('other_source')).toBe('Other source')
+  })
+
   it('names known fields and humanizes the rest', () => {
     expect(fieldLabel('invoice_total')).toBe('Invoice total')
     expect(fieldLabel('due_date')).toBe('Due date')
