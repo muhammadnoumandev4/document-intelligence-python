@@ -1,0 +1,369 @@
+.reserve-health__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px 28px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.reserve-health__eyebrow {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+.reserve-health__percent {
+  margin-top: 4px;
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.funding-meter {
+  margin-top: 14px;
+}
+
+.funding-meter__track {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+}
+
+.funding-meter__fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.25s ease;
+}
+
+.funding-meter__fill--weak {
+  background: var(--color-error);
+}
+
+.funding-meter__fill--fair {
+  background: var(--color-attention);
+}
+
+.funding-meter__fill--strong {
+  background: var(--color-ok);
+}
+
+.funding-meter__fill--neutral {
+  background: var(--color-accent);
+}
+
+.funding-meter__mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-ink-soft);
+  opacity: 0.45;
+}
+
+.funding-meter__scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserve-health__caption {
+  margin-top: 12px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.reserve-health__evidence-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet-subtle);
+}
+
+.reserve-health__muted {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
+.reserve-health__cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 20px 24px;
+}
+
+.health-stat {
+  padding: 16px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet-subtle);
+}
+
+.health-stat__label {
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 550;
+}
+
+.health-stat__value {
+  margin-top: 6px;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.health-stat__value--attention {
+  color: var(--color-attention);
+}
+
+.health-stat__value--ok {
+  color: var(--color-ok);
+}
+
+.health-stat__sub {
+  margin-top: 6px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.reserve-health__quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  padding: 0 24px 20px;
+}
+
+.evidence-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-slip-edge);
+  border-radius: var(--radius-slip);
+  background: var(--color-slip);
+}
+
+.evidence-fact__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+}
+
+.evidence-fact__label {
+  color: var(--color-ink-muted);
+  font-weight: 550;
+}
+
+.evidence-fact__page {
+  color: var(--color-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.evidence-fact__quote {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.reserve-health__section {
+  padding: 20px 24px 24px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.reserve-health__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 14px;
+}
+
+.reserve-health__subheading {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.upcoming-table__name {
+  font-weight: 500;
+}
+
+.rul-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-wash);
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.rul-pill--now {
+  background: var(--color-attention-wash);
+  color: var(--color-attention);
+}
+
+.reserve-health__more {
+  margin-top: 12px;
+}
+
+.chart-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chart-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet-subtle);
+}
+
+.chart-readout__item dt {
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.chart-readout__item dd {
+  margin-top: 2px;
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.capital-chart {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+}
+
+.capital-chart__axis {
+  stroke: var(--color-rule-strong);
+  stroke-width: 1;
+}
+
+.capital-chart__threshold {
+  stroke: var(--color-ok);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.65;
+}
+
+.capital-chart__threshold-label {
+  fill: var(--color-ok);
+  font-size: 10px;
+  font-weight: 550;
+}
+
+.capital-chart__hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.capital-chart__bar {
+  fill: var(--color-accent-wash);
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  transition: fill 0.15s ease;
+}
+
+.capital-chart__group:hover .capital-chart__bar,
+.capital-chart__group.is-selected .capital-chart__bar {
+  fill: var(--color-accent);
+}
+
+.capital-chart__group:focus {
+  outline: none;
+}
+
+.capital-chart__label {
+  fill: var(--color-ink-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capital-chart__line {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.capital-chart__dot {
+  fill: var(--color-sheet);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.capital-chart__dot.is-selected {
+  fill: var(--color-accent);
+  stroke: var(--color-sheet);
+  stroke-width: 1.75;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 10px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+}
+
+.chart-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-legend__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.chart-legend__swatch--bar {
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent-wash);
+}
+
+.chart-legend__swatch--line {
+  height: 2px;
+  background: var(--color-ink);
+}
+
+@media (max-width: 820px) {
+  .reserve-health__hero,
+  .reserve-health__cards {
+    grid-template-columns: 1fr;
+  }
+}

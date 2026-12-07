@@ -15,10 +15,12 @@ from app.schemas.extracted_field import ExtractedFieldResponse
 from app.schemas.upload import UploadResponse
 from app.models.reserve_component import ReserveComponent
 from app.schemas.reserve_component import ReserveComponentResponse
+from app.schemas.reserve_health import ReserveHealthResponse
 from app.core.config import settings
 from app.services.ai_fallback import AIProviderError, extract_contract_number_with_fallback
 from app.services.gemini_provider import extract_contract_number as gemini_extract_contract_number
 from app.services.field_storage import save_extracted_field
+from app.services.reserve_health import summarize_reserve_health
 router = APIRouter()
 
 
@@ -264,3 +266,40 @@ def list_reserve_components(document_id: int):
             }
             for component in components
         ]
+
+
+@router.get(
+    "/documents/{document_id}/reserve-health",
+    response_model=ReserveHealthResponse,
+)
+def get_reserve_health(document_id: int):
+    with Session(engine) as session:
+        document = session.get(Document, document_id)
+
+        if document is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Document not found",
+            )
+
+        components = session.scalars(
+            select(ReserveComponent)
+            .where(ReserveComponent.document_id == document_id)
+            .order_by(
+                ReserveComponent.page_number,
+                ReserveComponent.table_number,
+                ReserveComponent.table_row_number,
+            )
+        ).all()
+
+        pages = session.scalars(
+            select(DocumentPage)
+            .where(DocumentPage.document_id == document_id)
+            .order_by(DocumentPage.page_number)
+        ).all()
+
+        return summarize_reserve_health(
+            document_id=document_id,
+            components=components,
+            pages=pages,
+        )

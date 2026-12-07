@@ -1,23 +1,39 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
+import { ReserveHealthPanel } from '../components/ReserveHealthPanel'
 import { EmptyState, ErrorState, LoadingLines } from '../components/States'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useResource } from '../hooks/useResource'
+import { sortByIdDescending } from '../lib/documents'
 import { formatCount, formatDecimal } from '../lib/format'
 import './AnalyticsPage.css'
 
 export function AnalyticsPage() {
   useDocumentTitle('Analytics')
   const totals = useResource('invoice-totals', (signal) => api.invoiceTotals(signal))
+  const documents = useResource('documents', (signal) => api.listDocuments(signal))
   const data = totals.data
+
+  const reserveStudies = sortByIdDescending(
+    (documents.data ?? []).filter((doc) => doc.reserve_component_count > 0),
+  )
+  const [selectedStudyId, setSelectedStudyId] = useState<number | null>(null)
+  const activeStudy =
+    reserveStudies.find((study) => study.id === selectedStudyId) ?? reserveStudies[0] ?? null
+
+  const reserveHealth = useResource(
+    activeStudy ? `documents/${activeStudy.id}/reserve-health` : null,
+    (signal) => api.reserveHealth(activeStudy?.id ?? 0, signal),
+  )
 
   return (
     <>
       <PageHeader
         title="Analytics"
-        description="A summary the backend computes from extracted invoice-total fields. It reports what was extracted from documents, not what was paid."
+        description="Summaries computed from extracted fields and reserve schedules. Invoice totals and per-study reserve health are always kept separate."
       />
 
       <section className="panel totals" aria-labelledby="totals-title">
@@ -88,6 +104,84 @@ export function AnalyticsPage() {
               </p>
             )}
           </div>
+        )}
+      </section>
+
+      <section className="reserve-studies" aria-labelledby="reserve-studies-title">
+        <div className="panel">
+          <div className="panel__header">
+            <div>
+              <h2 id="reserve-studies-title" className="panel__title">
+                Reserve study health (per document)
+              </h2>
+              <p className="panel__note">
+                Evaluates one uploaded reserve study at a time against its own summary pages and
+                component rows. Separate documents are never merged together.
+              </p>
+            </div>
+            {activeStudy && (
+              <div className="reserve-studies__controls">
+                {reserveStudies.length > 1 && (
+                  <label className="reserve-studies__select-label">
+                    <span className="sr-only">Select reserve study</span>
+                    <select
+                      className="reserve-studies__select"
+                      value={activeStudy.id}
+                      onChange={(event) => setSelectedStudyId(Number(event.target.value))}
+                    >
+                      {reserveStudies.map((study) => (
+                        <option key={study.id} value={study.id}>
+                          {study.filename} ({study.reserve_component_count} components)
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <Link to={`/documents/${activeStudy.id}`} className="btn btn--secondary btn--sm">
+                  Open document
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {documents.status === 'error' ? (
+            <ErrorState error={documents.error} onRetry={documents.reload} />
+          ) : documents.data === undefined ? (
+            <LoadingLines label="Loading reserve studies" lines={3} />
+          ) : reserveStudies.length === 0 ? (
+            <EmptyState
+              icon="document"
+              title="No reserve studies uploaded yet"
+              action={
+                <Link to="/documents" state={{ focusUpload: true }} className="btn btn--primary">
+                  <Icon name="upload" size={16} />
+                  Upload reserve study
+                </Link>
+              }
+            >
+              Upload a reserve study PDF with a supported component funding schedule to inspect its
+              percent funded status, contribution gap, and 5-year replacement window.
+            </EmptyState>
+          ) : reserveStudies.length === 1 && activeStudy ? (
+            <p className="reserve-studies__single">
+              Showing <strong>{activeStudy.filename}</strong> (
+              {formatCount(activeStudy.reserve_component_count, 'extracted component')}).
+            </p>
+          ) : null}
+        </div>
+
+        {activeStudy && (
+          reserveHealth.status === 'error' ? (
+            <ErrorState framed error={reserveHealth.error} onRetry={reserveHealth.reload} />
+          ) : reserveHealth.data === undefined ? (
+            <LoadingLines framed label="Loading reserve funding health" lines={4} />
+          ) : (
+            <ReserveHealthPanel
+              key={reserveHealth.data.document_id}
+              health={reserveHealth.data}
+              headingId="analytics-reserve-health-title"
+            />
+          )
         )}
       </section>
 

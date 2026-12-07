@@ -8,6 +8,7 @@ import { FileName } from '../components/FileName'
 import { Icon } from '../components/Icon'
 import { PageHeader } from '../components/PageHeader'
 import { EmptyState, ErrorState, LoadingLines } from '../components/States'
+import { ReserveHealthPanel } from '../components/ReserveHealthPanel'
 import { ReviewStatus } from '../components/StatusLabel'
 import { DocumentStatus } from '../components/DocumentStatus'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -28,6 +29,11 @@ export function DocumentDetailPage() {
   const components = useResource(
     id === null ? null : `documents/${id}/reserve-components`,
     (signal) => api.listReserveComponents(id ?? 0, signal),
+  )
+  const hasComponents = (components.data?.length ?? 0) > 0
+  const reserveHealth = useResource(
+    id !== null && hasComponents ? `documents/${id}/reserve-health` : null,
+    (signal) => api.reserveHealth(id ?? 0, signal),
   )
 
   const document = documents.data?.find((candidate) => candidate.id === id)
@@ -145,6 +151,18 @@ export function DocumentDetailPage() {
           </ul>
         )}
       </section>
+
+      {hasComponents && (
+        <div className="detail-section">
+          {reserveHealth.status === 'error' ? (
+            <ErrorState framed error={reserveHealth.error} onRetry={reserveHealth.reload} />
+          ) : reserveHealth.data === undefined ? (
+            <LoadingLines framed label="Loading reserve funding health" lines={4} />
+          ) : (
+            <ReserveHealthPanel health={reserveHealth.data} />
+          )}
+        </div>
+      )}
 
       <section className="detail-section" aria-labelledby="components-title">
         <div className="section-header">

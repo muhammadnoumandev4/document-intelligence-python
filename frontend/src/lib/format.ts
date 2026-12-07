@@ -13,6 +13,20 @@ export function formatDecimal(value: string): string {
   return `${sign}${grouped}${fraction ? `.${fraction}` : ''}`
 }
 
+/**
+ * Format a US-dollar decimal string parsed from `$`-prefixed reserve cells.
+ * Drops `.00` on whole-dollar amounts by default for readability while
+ * preserving exact non-zero cents and avoiding float conversion.
+ */
+export function formatUsd(value: string, { trimWholeCents = true } = {}): string {
+  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value.trim())
+  if (!match) return value
+  const [, sign, whole, fraction] = match
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  const keepFraction = fraction && (!trimWholeCents || !/^0+$/.test(fraction))
+  return `${sign}$${grouped}${keepFraction ? `.${fraction}` : ''}`
+}
+
 /** File sizes in binary units, matching how the backend's 5 MiB limit is defined. */
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} ${bytes === 1 ? 'byte' : 'bytes'}`

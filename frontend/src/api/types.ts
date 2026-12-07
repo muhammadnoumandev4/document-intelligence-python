@@ -87,6 +87,74 @@ export interface InvoiceTotals {
   skipped_count: number
 }
 
+export type FundingBand = 'weak' | 'fair' | 'strong'
+
+export interface ReserveTextEvidence {
+  value: string
+  raw_value: string
+  page_number: number
+  evidence_snippet: string
+}
+
+export interface UpcomingReserveComponent {
+  component_id: string
+  component_name: string
+  ul_raw: string | null
+  rul_years: number
+  current_cost_raw: string
+  current_cost_normalized: string
+  ideal_balance_normalized: string | null
+  current_fund_balance_normalized: string | null
+  monthly_contribution_normalized: string | null
+  page_number: number
+  table_number: number
+  table_row_number: number
+}
+
+export interface YearlyReserveProjection {
+  year: number
+  beginning_fully_funded_balance: string
+  beginning_reserve_balance: string
+  beginning_percent_funded: number
+  reserve_contributions: string
+  interest_income: string
+  reserve_expenses: string
+  ending_reserve_balance: string
+  ending_fully_funded_balance: string | null
+  page_number: number
+  evidence_snippet: string
+}
+
+/** GET /documents/{id}/reserve-health → ReserveHealthResponse (schemas/reserve_health.py) */
+export interface ReserveHealth {
+  document_id: number
+  component_count: number
+  parsed_balance_count: number
+  skipped_balance_count: number
+  source_pages: number[]
+  total_current_cost: string
+  total_ideal_balance: string
+  total_current_fund_balance: string
+  total_monthly_contribution: string
+  percent_funded: string | null
+  funding_band: FundingBand | null
+  reported_percent_funded: ReserveTextEvidence | null
+  budgeted_monthly_contribution: ReserveTextEvidence | null
+  recommended_monthly_contribution: ReserveTextEvidence | null
+  recommended_source: 'summary_text' | 'component_schedule' | null
+  monthly_contribution_gap: string | null
+  annual_contribution_gap: string | null
+  upcoming_horizon_years: number
+  upcoming_component_count: number
+  upcoming_nonzero_cost_count: number
+  upcoming_current_cost_total: string
+  upcoming_unparsed_rul_count: number
+  upcoming_components: UpcomingReserveComponent[]
+  yearly_projection_page_number: number | null
+  yearly_projection_5yr_expenses: string | null
+  yearly_projections: YearlyReserveProjection[]
+}
+
 /** GET /health and GET /health/database */
 export interface HealthResponse {
   status: string

@@ -12,6 +12,7 @@ import type {
   InvoiceTotals,
   PageSearchResult,
   ReserveComponent,
+  ReserveHealth,
   UploadConfiguration,
   UploadResult,
 } from './types'
@@ -256,6 +257,9 @@ export const api = {
 
   listReserveComponents: (documentId: number, signal?: AbortSignal) =>
     getJson<ReserveComponent[]>(`/documents/${documentId}/reserve-components`, { signal }),
+
+  reserveHealth: (documentId: number, signal?: AbortSignal) =>
+    getJson<ReserveHealth>(`/documents/${documentId}/reserve-health`, { signal }),
 
   searchFields: (query: string, signal?: AbortSignal) =>
     getJson<FieldSearchResult[]>(`/search?${new URLSearchParams({ q: query })}`, { signal }),

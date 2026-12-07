@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatDecimal,
   formatPageList,
+  formatUsd,
   humanize,
   parseDocumentId,
   shortHash,
@@ -25,6 +26,15 @@ describe('formatDecimal', () => {
   it('returns anything else unchanged', () => {
     expect(formatDecimal('n/a')).toBe('n/a')
     expect(formatDecimal('1e5')).toBe('1e5')
+  })
+})
+
+describe('formatUsd', () => {
+  it('formats US dollar decimals cleanly without float precision loss', () => {
+    expect(formatUsd('2833538.00')).toBe('$2,833,538')
+    expect(formatUsd('13371.31')).toBe('$13,371.31')
+    expect(formatUsd('-50.00')).toBe('-$50')
+    expect(formatUsd('1200.00', { trimWholeCents: false })).toBe('$1,200.00')
   })
 })
 

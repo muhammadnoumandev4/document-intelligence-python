@@ -107,6 +107,36 @@
   font-size: var(--text-md);
 }
 
+.reserve-studies {
+  display: grid;
+  gap: 14px;
+}
+
+.reserve-studies__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.reserve-studies__select {
+  min-height: 32px;
+  max-width: 320px;
+  padding: 0 10px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.reserve-studies__single {
+  padding: 14px 20px 18px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+}
+
 @media (max-width: 760px) {
   .totals__body {
     grid-template-columns: minmax(0, 1fr);

@@ -18,7 +18,7 @@ the recording.
 | Invoice | Invoice number and total in supported formats | Raw and normalized values, page number and matching lines |
 | Balance sheet | Total assets on a supported “Total assets” line | Reported amount and source line |
 | Contract | Contract number from a recognized label, with an optional Gemini fallback | Exact value, source passage, page and extraction method |
-| Reserve study | Component ID, name and current cost from one supported table layout | Original cells, page, table and row numbers |
+| Reserve study | Component ID, name, balances and monthly funding from one supported table layout, plus per-study reserve health | Original cells, page, table and row numbers, plus quoted summary lines |
 
 The dashboard reports **text availability** and **extracted field and component
 counts** separately. A contract can have searchable text on every page and zero
@@ -73,9 +73,9 @@ endpoints directly, open the [interactive API docs](http://127.0.0.1:8000/docs).
 
 1. **Upload an invoice.** Choose [the sample invoice](sample_documents/sample_invoice.pdf) in the dashboard and open its document details. On page 1, the invoice number is `INV-001`. The total has raw value `$1,250.00`, normalized value `1250.00` and evidence `Total: $1,250.00`.
 2. **Try both search modes.** Search for `INV-001` under **Extracted fields** to find the invoice number. Search for `Roofing` under **Page text** to find the vendor line on the same page. This also works for words that have no extraction rule.
-3. **Check a reserve estimate.** Upload the [Alder Court sample reserve study](sample_documents/sample_reserve_study.pdf), a fictional two-page study created for this project. Open component `101`, **Courtyard paving**. Its current cost is `$48,000`, and the evidence is on PDF page 2, table 1, row 2. Two lift pumps share ID `205` and appear as separate rows.
+3. **Check a reserve estimate and reserve health.** Upload the [Alder Court sample reserve study](sample_documents/sample_reserve_study.pdf), a fictional two-page study created for this project. Open component `101`, **Courtyard paving**. Its current cost is `$48,000`, and the evidence is on PDF page 2, table 1, row 2. Two lift pumps share ID `205` and appear as separate rows. The **Reserve funding health** panel computes `75.7%` funded (`Strong`, matching the rounded `76%` reported on page 1), a `$67/mo` shortfall (`$300` budgeted vs. `$367` recommended on page 1), and `2` components due within 5 fiscal years (`RUL 0–4`, `$60,000`).
 
-The video uses a larger study. To reproduce that example, download the [University Glen reserve study from its publisher](https://universityglen.csuci.edu/wp-content/uploads/2025/06/Townhouse-Reserve-Study-Level-2-FINAL.pdf) and upload it locally. Component `106`, **Tile Roof - Replace**, is on PDF page 10, table 1, row 4.
+The video was recorded before adding the Reserve funding health view and uses a larger study. To reproduce that example, download the [University Glen reserve study from its publisher](https://universityglen.csuci.edu/wp-content/uploads/2025/06/Townhouse-Reserve-Study-Level-2-FINAL.pdf) and upload it locally. Component `106`, **Tile Roof - Replace**, is on PDF page 10, table 1, row 4. Its **Reserve funding health** view shows `42.6%` funded (`Fair`, vs. `43%` on page 3), a `$30,220/mo` contribution gap (`$22,780` budgeted vs. `$53,000` recommended on page 8), `13` components in the 5-year window (`$1,115,650` current cost on page 10 vs. `$1,126,715` projected expenses on page 11), and the 30-year capital plan chart.
 
 To try the invoice from a terminal, run these commands from the repository root.
 
@@ -92,7 +92,7 @@ curl -fsSG --data-urlencode 'q=Roofing' http://127.0.0.1:8000/search/pages
 - **Ingestion.** FastAPI checks the PDF signature and enforces a 5 MiB upload limit, configurable with `MAX_UPLOAD_MIB`. A SHA-256 fingerprint identifies the document. A repeat upload reuses its ID and can fill missing results, for example when retried with OCR. Simultaneous uploads of identical files remain a known limitation.
 - **Extraction and storage.** pdfplumber reads page text and tables. Python rules extract supported fields. SQLAlchemy stores documents, pages, fields and reserve components in PostgreSQL. The database preserves the evidence and extraction method. The app removes the temporary upload after processing, so keep the original PDF for comparison.
 - **Search.** PostgreSQL full-text search matches terms against either field values and their evidence or the stored page text. Page search uses a GIN index and includes text recovered by OCR.
-- **Analytics.** The dashboard sums normalized invoice totals using decimal arithmetic. It skips invalid amounts and documents with multiple total fields, and reports the skipped field count. Payment status and currency are unverified, and the sum can include values awaiting review. Review status is currently read-only.
+- **Analytics.** The dashboard sums normalized invoice totals using decimal arithmetic. It skips invalid amounts and documents with multiple total fields, and reports the skipped field count. Payment status and currency are unverified, and the sum can include values awaiting review. Review status is currently read-only. For reserve studies, `GET /documents/{id}/reserve-health` aggregates each study separately (never merging different documents), computing percent funded (`0–30%` weak, `31–69%` fair, `70%+` strong), monthly contribution gaps against quoted summary lines, components due within 5 fiscal years (`RUL 0–4`), and multi-year projected reserve plans when a yearly summary table is present.
 
 ### Optional extraction settings
 
@@ -145,3 +145,22 @@ npm run build
 For implementation details, start with the [extraction services](backend/app/services),
 [API routes](backend/app/api), [database migrations](backend/alembic/versions)
 or [frontend guide](frontend/README.md).
+
+## Architecture and next steps
+
+The React + TypeScript dashboard communicates over `/api` (proxied by Vite during
+local development) to a FastAPI service backed by SQLAlchemy, Alembic, and
+PostgreSQL 16 (GIN full-text index on page text and JSONB `source_cells` on
+reserve components).
+
+Planned next steps outside the current local prototype:
+
+- **Multi-tenant community scoping and review workflow:** Associate documents and
+  analytics with a community/tenant, add authentication, and expose endpoints to
+  approve or edit extracted items in review.
+- **AWS deployment:** Containerize the API and static frontend for EC2/ECS behind
+  HTTPS, load database and AI keys via an EC2 IAM role from AWS Secrets Manager,
+  use RDS PostgreSQL, and optionally support Amazon Bedrock alongside Gemini.
+- **Broader document coverage:** Extract invoice vendor names and dates, move
+  field rules to configurable definitions, and extend evidence-validated LLM
+  fallback beyond contract numbers.
