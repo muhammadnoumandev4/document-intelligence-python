@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -8,20 +6,12 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_list_reserve_components():
-    project_root = Path(__file__).resolve().parents[2]
-    pdf_path = (
-        project_root
-        / "sample_documents"
-        / "real_world"
-        / "reserve_university_glen.pdf"
-    )
-
-    with pdf_path.open("rb") as pdf:
+def test_list_reserve_components(sample_reserve_pdf):
+    with sample_reserve_pdf.open("rb") as pdf:
         upload_response = client.post(
             "/documents/upload",
             files={
-                "file": (pdf_path.name, pdf, "application/pdf"),
+                "file": (sample_reserve_pdf.name, pdf, "application/pdf"),
             },
         )
 
@@ -36,8 +26,9 @@ def test_list_reserve_components():
 
     components = response.json()
     assert any(
-        component["component_name"] == "Tile Roof - Replace"
-        and component["page_number"] == 10
+        component["component_name"] == "Courtyard paving"
+        and component["page_number"] == 2
+        and component["current_cost_normalized"] == "48000.00"
         for component in components
     )
 

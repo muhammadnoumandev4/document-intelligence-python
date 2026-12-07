@@ -73,7 +73,9 @@ endpoints directly, open the [interactive API docs](http://127.0.0.1:8000/docs).
 
 1. **Upload an invoice.** Choose [the sample invoice](sample_documents/sample_invoice.pdf) in the dashboard and open its document details. On page 1, the invoice number is `INV-001`. The total has raw value `$1,250.00`, normalized value `1250.00` and evidence `Total: $1,250.00`.
 2. **Try both search modes.** Search for `INV-001` under **Extracted fields** to find the invoice number. Search for `Roofing` under **Page text** to find the vendor line on the same page. This also works for words that have no extraction rule.
-3. **Check a reserve estimate.** Upload `sample_documents/real_world/reserve_university_glen.pdf`. It yields 25 component rows. Open component `106`, **Tile Roof - Replace**, to inspect the `$3,684,163` current cost alongside its source cells on PDF page 10, table 1, row 4. [Original University Glen reserve study](https://universityglen.csuci.edu/wp-content/uploads/2025/06/Townhouse-Reserve-Study-Level-2-FINAL.pdf)
+3. **Check a reserve estimate.** Upload the [Alder Court sample reserve study](sample_documents/sample_reserve_study.pdf), a fictional two-page study created for this project. Open component `101`, **Courtyard paving**. Its current cost is `$48,000`, and the evidence is on PDF page 2, table 1, row 2. Two lift pumps share ID `205` and appear as separate rows.
+
+The video uses a larger study. To reproduce that example, download the [University Glen reserve study from its publisher](https://universityglen.csuci.edu/wp-content/uploads/2025/06/Townhouse-Reserve-Study-Level-2-FINAL.pdf) and upload it locally. Component `106`, **Tile Roof - Replace**, is on PDF page 10, table 1, row 4.
 
 To try the invoice from a terminal, run these commands from the repository root.
 
@@ -111,6 +113,8 @@ configured in [backend settings](backend/app/core/config.py). Use this option
 only with documents you can send to the provider.
 
 ## Tests
+
+[GitHub Actions](https://github.com/muhammadnoumandev4/document-intelligence-python/actions/workflows/ci.yml) runs the backend suite against a freshly migrated PostgreSQL 16 database and checks frontend tests, lint and the production build on pushes and pull requests.
 
 The backend suite uses a dedicated PostgreSQL database named `fixa_test` and
 seeds the sample invoice. With PostgreSQL running, create the test database

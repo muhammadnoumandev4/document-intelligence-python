@@ -55,63 +55,48 @@ def test_process_reserve_table_saves_components():
 
         session.rollback()
 
-def test_ingest_reserve_pdf_saves_components():
-    from pathlib import Path
 
+def test_ingest_reserve_pdf_saves_components(sample_reserve_pdf):
     from app.services.ingestion import ingest_pdf
 
-    project_root = Path(__file__).resolve().parents[2]
-    pdf_path = (
-        project_root
-        / "sample_documents"
-        / "real_world"
-        / "reserve_university_glen.pdf"
-    )
-
     with Session(engine) as session:
-        document = ingest_pdf(session, pdf_path)
+        document = ingest_pdf(session, sample_reserve_pdf)
         session.flush()
 
         component = session.scalar(
             select(ReserveComponent).where(
                 ReserveComponent.document_id == document.id,
-                ReserveComponent.component_name == "Tile Roof - Replace",
+                ReserveComponent.component_name == "Courtyard paving",
             )
         )
 
         assert component is not None
-        assert component.page_number == 10
-        assert component.table_row_number == 4
-        assert str(component.current_cost_normalized) == "3684163.00"
+        assert (component.page_number, component.table_number, component.table_row_number) == (2, 1, 2)
+        assert component.source_cells[6] == "$48,000"
+        assert str(component.current_cost_normalized) == "48000.00"
 
         session.rollback()
 
-def test_ingesting_reserve_pdf_twice_does_not_duplicate_components():
-    from pathlib import Path
 
+def test_ingesting_reserve_pdf_twice_does_not_duplicate_components(sample_reserve_pdf):
     from app.services.ingestion import ingest_pdf
 
-    project_root = Path(__file__).resolve().parents[2]
-    pdf_path = (
-        project_root
-        / "sample_documents"
-        / "real_world"
-        / "reserve_university_glen.pdf"
-    )
-
     with Session(engine) as session:
-        first = ingest_pdf(session, pdf_path)
-        second = ingest_pdf(session, pdf_path)
+        first = ingest_pdf(session, sample_reserve_pdf)
+        second = ingest_pdf(session, sample_reserve_pdf)
         session.flush()
 
-        components = session.scalars(
-            select(ReserveComponent).where(
-                ReserveComponent.document_id == first.id,
-                ReserveComponent.component_name == "Tile Roof - Replace",
-            )
+        rows = session.scalars(
+            select(ReserveComponent)
+            .where(ReserveComponent.document_id == first.id)
+            .order_by(ReserveComponent.table_row_number)
         ).all()
 
         assert first.id == second.id
-        assert len(components) == 1
+        assert [(row.component_id, row.component_name) for row in rows] == [
+            ("101", "Courtyard paving"),
+            ("205", "Lift pump - east"),
+            ("205", "Lift pump - west"),
+        ]
 
         session.rollback()

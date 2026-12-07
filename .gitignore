@@ -4,3 +4,4 @@ uploads/
 __pycache__/
 .pytest_cache/
 *.pyc
+/sample_documents/real_world/reserve_university_glen.pdf

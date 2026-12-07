@@ -27,3 +27,8 @@ def prepare_sample_document():
     with Session(engine) as session:
         seed_sample_pdf(session, pdf_path)
         session.commit()
+
+
+@pytest.fixture
+def sample_reserve_pdf() -> Path:
+    return Path(__file__).resolve().parents[2] / "sample_documents" / "sample_reserve_study.pdf"
